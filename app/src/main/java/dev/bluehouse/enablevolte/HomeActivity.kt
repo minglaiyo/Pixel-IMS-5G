@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.Manifest
 import android.content.Context
@@ -330,7 +331,7 @@ fun PixelIMSApp(
                     if (ready) {
                         runCatching {
                             subscriptions = carrierModer.subscriptions
-                        }.onFailure { privilegeError = it.message ?: "Unable to read telephony services as root" }
+                        }.onFailure { privilegeError = it.message ?: Localize.tr("Unable to read telephony services as root") }
                     }
                 }
             }
@@ -340,7 +341,7 @@ fun PixelIMSApp(
             rootGranted = true
             runCatching {
                 subscriptions = carrierModer.subscriptions
-            }.onFailure { privilegeError = it.message ?: "Unable to read telephony services as root" }
+            }.onFailure { privilegeError = it.message ?: Localize.tr("Unable to read telephony services as root") }
             return
         }
         rootGranted = false
@@ -506,7 +507,7 @@ fun PixelIMSApp(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (currentBackStackEntry?.destination?.depth?.let { it > 1 } == true) {
-                            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Go back", { navController.popBackStack() })
+                            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, Localize.tr("Go back"), { navController.popBackStack() })
                         }
                         Text(
                             currentBackStackEntry?.destination?.label?.toString() ?: stringResource(R.string.app_name),

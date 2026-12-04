@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -71,7 +72,7 @@ class PrivilegedService : RootService() {
         override fun getTelephonyDiagnosticSnapshot(kind: String): String {
             Log.i(TAG, "Reading root telephony diagnostic: $kind")
             if (kind == "overlay") return readRegionalOverlayEvidence()
-            val command = DIAGNOSTIC_COMMANDS[kind] ?: return "Unsupported diagnostic source"
+            val command = DIAGNOSTIC_COMMANDS[kind] ?: return Localize.tr("Unsupported diagnostic source")
             val result = runCommand(*command)
             if (result.exitCode != 0) return "Diagnostic source failed (${result.exitCode})"
             return runCatching {
@@ -95,33 +96,33 @@ class PrivilegedService : RootService() {
             runCatching { installRegionalPatch() }
                 .getOrElse {
                     Log.e(TAG, "Regional modem patch installation failed", it)
-                    regionalPatchStatus(message = it.message ?: "Patch installation failed.").toString()
+                    regionalPatchStatus(message = it.message ?: Localize.tr("Patch installation failed.")).toString()
                 }
 
         override fun scheduleRegionalModemPatchRemoval(): String =
             runCatching {
                 val moduleDir = File(REGIONAL_MODULE_DIR)
-                check(moduleDir.isDirectory) { "The regional modem patch is not installed." }
+                check(moduleDir.isDirectory) { Localize.tr("The regional modem patch is not installed.") }
                 File(moduleDir, "remove").apply {
-                    check(createNewFile() || isFile) { "Unable to create the Magisk removal marker." }
+                    check(createNewFile() || isFile) { Localize.tr("Unable to create the Magisk removal marker.") }
                 }
                 regionalPatchStatus(
                     rebootRequired = true,
-                    message = "Removal scheduled. Reboot to restore the stock modem carrier database.",
+                    message = Localize.tr("Removal scheduled. Reboot to restore the stock modem carrier database."),
                 ).toString()
             }.getOrElse {
                 Log.e(TAG, "Unable to schedule regional modem patch removal", it)
-                regionalPatchStatus(message = it.message ?: "Unable to schedule removal.").toString()
+                regionalPatchStatus(message = it.message ?: Localize.tr("Unable to schedule removal.")).toString()
             }
 
         override fun getWifiEnabledState(): Int =
             IWifiManager.Stub.asInterface(
-                ServiceManager.getService("wifi") ?: error("Wi-Fi service is unavailable"),
+                ServiceManager.getService("wifi") ?: error(Localize.tr("Wi-Fi service is unavailable")),
             ).wifiEnabledState
 
         override fun setWifiEnabled(enabled: Boolean): Boolean =
             IWifiManager.Stub.asInterface(
-                ServiceManager.getService("wifi") ?: error("Wi-Fi service is unavailable"),
+                ServiceManager.getService("wifi") ?: error(Localize.tr("Wi-Fi service is unavailable")),
             ).setWifiEnabled("com.android.shell", enabled)
 
         override fun getRootVoWifiStatus(subscriptionId: Int): String =
@@ -132,12 +133,12 @@ class PrivilegedService : RootService() {
                 validateSubscriptionId(subscriptionId)
                 val before = readRootVoWifiStatus(subscriptionId)
                 check(before.optBoolean("available")) {
-                    before.optString("message", "Unable to read the IMS Wi-Fi calling service.")
+                    before.optString("message", Localize.tr("Unable to read the IMS Wi-Fi calling service."))
                 }
                 val snapshot = voWifiSnapshotFile(subscriptionId)
                 if (!snapshot.isFile) {
                     snapshot.parentFile?.let { parent ->
-                        check(parent.mkdirs() || parent.isDirectory) { "Unable to create the VoWiFi snapshot directory." }
+                        check(parent.mkdirs() || parent.isDirectory) { Localize.tr("Unable to create the VoWiFi snapshot directory.") }
                     }
                     snapshot.writeText(
                         JSONObject()
@@ -158,14 +159,14 @@ class PrivilegedService : RootService() {
                 readRootVoWifiStatus(
                     subscriptionId,
                     operationSucceeded = true,
-                    message = "VoWiFi is enabled and Wi-Fi preferred. Connect to Wi-Fi and refresh to verify IWLAN.",
+                    message = Localize.tr("VoWiFi is enabled and Wi-Fi preferred. Connect to Wi-Fi and refresh to verify IWLAN."),
                 ).toString()
             }.getOrElse {
                 Log.e(TAG, "Root VoWiFi repair failed", it)
                 readRootVoWifiStatus(
                     subscriptionId,
                     operationSucceeded = false,
-                    message = it.message ?: "Root VoWiFi repair failed.",
+                    message = it.message ?: Localize.tr("Root VoWiFi repair failed."),
                 ).toString()
             }
 
@@ -173,7 +174,7 @@ class PrivilegedService : RootService() {
             runCatching {
                 validateSubscriptionId(subscriptionId)
                 val snapshot = voWifiSnapshotFile(subscriptionId)
-                check(snapshot.isFile) { "No pre-repair VoWiFi snapshot is available for this SIM." }
+                check(snapshot.isFile) { Localize.tr("No pre-repair VoWiFi snapshot is available for this SIM.") }
                 val original = JSONObject(snapshot.readText())
                 val manager = ImsMmTelManager.createForSubscriptionId(subscriptionId)
                 invokeImsSetter(manager, "setVoWiFiSettingEnabled", original.optBoolean("settingEnabled"))
@@ -184,18 +185,18 @@ class PrivilegedService : RootService() {
                 original.optInt("roamingMode", -1).takeIf { it >= 0 }?.let {
                     invokeImsSetter(manager, "setVoWiFiRoamingModeSetting", it)
                 }
-                check(snapshot.delete()) { "Settings were restored, but the snapshot could not be removed." }
+                check(snapshot.delete()) { Localize.tr("Settings were restored, but the snapshot could not be removed.") }
                 readRootVoWifiStatus(
                     subscriptionId,
                     operationSucceeded = true,
-                    message = "The pre-repair VoWiFi user settings were restored.",
+                    message = Localize.tr("The pre-repair VoWiFi user settings were restored."),
                 ).toString()
             }.getOrElse {
                 Log.e(TAG, "Root VoWiFi restore failed", it)
                 readRootVoWifiStatus(
                     subscriptionId,
                     operationSucceeded = false,
-                    message = it.message ?: "Root VoWiFi restore failed.",
+                    message = it.message ?: Localize.tr("Root VoWiFi restore failed."),
                 ).toString()
             }
 
@@ -252,38 +253,38 @@ class PrivilegedService : RootService() {
                     Log.e(TAG, "Airplane-mode cycle failed", it)
                     // Never leave the phone offline because the cycle threw half way.
                     runCommand(CMD, "connectivity", "airplane-mode", "disable")
-                    JSONObject().put("ok", false).put("message", it.message ?: "Airplane-mode cycle failed.").toString()
+                    JSONObject().put("ok", false).put("message", it.message ?: Localize.tr("Airplane-mode cycle failed.")).toString()
                 }
 
         override fun getCapabilityPatchStatus(simPlmns: String): String =
             runCatching { capabilityPatchStatus(parsePlmns(simPlmns)).toString() }
                 .getOrElse {
                     Log.e(TAG, "Capability check failed", it)
-                    JSONObject().put("message", it.message ?: "The capability table could not be read.").toString()
+                    JSONObject().put("message", it.message ?: Localize.tr("The capability table could not be read.")).toString()
                 }
 
         override fun installCapabilityPatch(mccs: String, simPlmns: String): String =
             runCatching { installCapabilityModule(mccs.split(',').map { it.trim() }.filter { it.isNotEmpty() }, parsePlmns(simPlmns)) }
                 .getOrElse {
                     Log.e(TAG, "Capability patch installation failed", it)
-                    capabilityPatchStatus(parsePlmns(simPlmns), message = it.message ?: "Capability patch installation failed.").toString()
+                    capabilityPatchStatus(parsePlmns(simPlmns), message = it.message ?: Localize.tr("Capability patch installation failed.")).toString()
                 }
 
         override fun scheduleCapabilityPatchRemoval(simPlmns: String): String =
             runCatching {
                 val moduleDir = File(CAPABILITY_MODULE_DIR)
-                check(moduleDir.isDirectory) { "The 5G band capability patch is not installed." }
+                check(moduleDir.isDirectory) { Localize.tr("The 5G band capability patch is not installed.") }
                 File(moduleDir, "remove").apply {
-                    check(createNewFile() || isFile) { "Unable to create the module removal marker." }
+                    check(createNewFile() || isFile) { Localize.tr("Unable to create the module removal marker.") }
                 }
                 capabilityPatchStatus(
                     parsePlmns(simPlmns),
                     rebootRequired = true,
-                    message = "Removal scheduled. Reboot to restore the stock capability table.",
+                    message = Localize.tr("Removal scheduled. Reboot to restore the stock capability table."),
                 ).toString()
             }.getOrElse {
                 Log.e(TAG, "Unable to schedule capability patch removal", it)
-                capabilityPatchStatus(parsePlmns(simPlmns), message = it.message ?: "Unable to schedule removal.").toString()
+                capabilityPatchStatus(parsePlmns(simPlmns), message = it.message ?: Localize.tr("Unable to schedule removal.")).toString()
             }
 
         override fun captureRadioLogs(
@@ -298,7 +299,7 @@ class PrivilegedService : RootService() {
                     runCatching { output.close() }
                     JSONObject()
                         .put("ok", false)
-                        .put("message", it.message ?: "Radio log capture failed.")
+                        .put("message", it.message ?: Localize.tr("Radio log capture failed."))
                         .toString()
                 }
     }
@@ -335,7 +336,7 @@ class PrivilegedService : RootService() {
         }
         val phone = ITelephony.Stub.asInterface(
             ServiceManager.getService(Context.TELEPHONY_SERVICE)
-                ?: error("Telephony service is unavailable"),
+                ?: error(Localize.tr("Telephony service is unavailable")),
         )
         var volteActive = false
         var vowifiActive = false
@@ -359,14 +360,14 @@ class PrivilegedService : RootService() {
             slot = STATUS_SLOT_VOLTE,
             visible = volteActive,
             drawable = R.drawable.ic_status_volte,
-            description = "VoLTE active",
+            description = Localize.tr("VoLTE active"),
         )
         updateStatusBarIcon(
             statusBar = statusBar,
             slot = STATUS_SLOT_VOWIFI,
             visible = vowifiActive,
             drawable = R.drawable.ic_status_vowifi,
-            description = "VoWiFi active",
+            description = Localize.tr("VoWiFi active"),
         )
     }
 
@@ -384,7 +385,7 @@ class PrivilegedService : RootService() {
     private fun statusBarService(): IStatusBarService =
         IStatusBarService.Stub.asInterface(
             ServiceManager.getService(Context.STATUS_BAR_SERVICE)
-                ?: error("Status-bar service is unavailable"),
+                ?: error(Localize.tr("Status-bar service is unavailable")),
         )
 
     private fun updateStatusBarIcon(
@@ -443,7 +444,7 @@ class PrivilegedService : RootService() {
         }
 
         private fun validateSubscriptionId(subscriptionId: Int) {
-            require(subscriptionId in 0..9999) { "Invalid subscription ID." }
+            require(subscriptionId in 0..9999) { Localize.tr("Invalid subscription ID.") }
         }
 
         private fun voWifiSnapshotFile(subscriptionId: Int): File {
@@ -455,7 +456,7 @@ class PrivilegedService : RootService() {
             val parameter = when (value) {
                 is Boolean -> Boolean::class.javaPrimitiveType
                 is Int -> Int::class.javaPrimitiveType
-                else -> error("Unsupported IMS setting type.")
+                else -> error(Localize.tr("Unsupported IMS setting type."))
             }
             val method = manager.javaClass.getDeclaredMethod(name, parameter).apply { isAccessible = true }
             method.invoke(manager, value)
@@ -500,7 +501,7 @@ class PrivilegedService : RootService() {
                 }.getOrDefault(-1)
                 val wifiState = runCatching {
                     IWifiManager.Stub.asInterface(
-                        ServiceManager.getService("wifi") ?: error("Wi-Fi service is unavailable"),
+                        ServiceManager.getService("wifi") ?: error(Localize.tr("Wi-Fi service is unavailable")),
                     ).wifiEnabledState
                 }.getOrDefault(0)
                 JSONObject()
@@ -532,7 +533,7 @@ class PrivilegedService : RootService() {
                     .put("snapshotAvailable", voWifiSnapshotFile(subscriptionId).isFile)
                     .put("operationSucceeded", false)
                     .put("failureReason", recentVoWifiFailure(subscriptionId))
-                    .put("message", message.ifBlank { it.message ?: "Unable to read root VoWiFi status." })
+                    .put("message", message.ifBlank { it.message ?: Localize.tr("Unable to read root VoWiFi status.") })
             }
         }
 
@@ -553,23 +554,23 @@ class PrivilegedService : RootService() {
             ).containsMatchIn(radio)
             return when {
                 selectedSubHasNoProfile ->
-                    "Selected-SIM evidence: Android found no suitable IMS data profile for IWLAN " +
+                    Localize.tr("Selected-SIM evidence: Android found no suitable IMS data profile for IWLAN ") +
                         "(NO_SUITABLE_DATA_PROFILE). The user setting is open, but the active carrier " +
-                        "provisioning/APN profile cannot create the VoWiFi IMS bearer."
+                        Localize.tr("provisioning/APN profile cannot create the VoWiFi IMS bearer.")
                 radio.contains("IWLAN_IKE_INIT_TIMEOUT", ignoreCase = true) ->
                     "Recent modem-wide evidence: ePDG IKE tunnel setup timed out (IWLAN_IKE_INIT_TIMEOUT). " +
-                        "Try another Wi-Fi network, turn off VPN/Private DNS, and confirm the carrier permits VoWiFi. " +
-                        "The app cannot make an unreachable carrier ePDG answer."
+                        Localize.tr("Try another Wi-Fi network, turn off VPN/Private DNS, and confirm the carrier permits VoWiFi. ") +
+                        Localize.tr("The app cannot make an unreachable carrier ePDG answer.")
                 radio.contains("IWLAN_IKE_AUTH_FAILED", ignoreCase = true) ||
                     radio.contains("IKE_AUTH_FAILED", ignoreCase = true) ->
-                    "Recent modem-wide evidence: the carrier ePDG rejected IKE authentication. " +
-                        "SIM VoWiFi entitlement or carrier credentials are the likely blocker."
+                    Localize.tr("Recent modem-wide evidence: the carrier ePDG rejected IKE authentication. ") +
+                        Localize.tr("SIM VoWiFi entitlement or carrier credentials are the likely blocker.")
                 radio.contains("IWLAN_DNS_RESOLUTION_NAME_FAILURE", ignoreCase = true) ->
-                    "Recent modem-wide evidence: the carrier ePDG hostname could not be resolved. " +
-                        "Turn off Private DNS/VPN and test a different Wi-Fi network."
+                    Localize.tr("Recent modem-wide evidence: the carrier ePDG hostname could not be resolved. ") +
+                        Localize.tr("Turn off Private DNS/VPN and test a different Wi-Fi network.")
                 radio.contains("NO_SUITABLE_DATA_PROFILE", ignoreCase = true) ->
-                    "Recent modem-wide evidence: Android found no suitable IMS profile for IWLAN. " +
-                        "Carrier provisioning or the IMS APN/profile is incomplete."
+                    Localize.tr("Recent modem-wide evidence: Android found no suitable IMS profile for IWLAN. ") +
+                        Localize.tr("Carrier provisioning or the IMS APN/profile is incomplete.")
                 else -> ""
             }
         }
@@ -657,7 +658,7 @@ class PrivilegedService : RootService() {
                 for (file in radioFiles(rilDir)) {
                     val name = "sit-ril/${file.relativeTo(rilDir).path}"
                     if (total >= RADIO_LOG_TOTAL_LIMIT) {
-                        skip(name, "size limit reached")
+                        skip(name, Localize.tr("size limit reached"))
                         continue
                     }
                     val bytes = readTail(file, RADIO_LOG_FILE_LIMIT)
@@ -667,7 +668,7 @@ class PrivilegedService : RootService() {
                         endcEvents += RadioLogDigest.endcEvents(text)
                         putText(name, text)
                     } else if (redact) {
-                        skip(name, "binary log; cannot be redacted")
+                        skip(name, Localize.tr("binary log; cannot be redacted"))
                     } else {
                         put(name, bytes, false)
                     }
@@ -716,8 +717,8 @@ class PrivilegedService : RootService() {
                             // The logger may still be appending: copy the length seen now.
                             val length = file.length()
                             when {
-                                length > MODEM_LOG_FILE_LIMIT -> skip(name, "modem log larger than 128 MB")
-                                modemBytes + length > MODEM_LOG_TOTAL_LIMIT -> skip(name, "modem log size limit reached")
+                                length > MODEM_LOG_FILE_LIMIT -> skip(name, Localize.tr("modem log larger than 128 MB"))
+                                modemBytes + length > MODEM_LOG_TOTAL_LIMIT -> skip(name, Localize.tr("modem log size limit reached"))
                                 else -> {
                                     zip.putNextEntry(ZipEntry(name))
                                     file.inputStream().use { input ->
@@ -741,7 +742,7 @@ class PrivilegedService : RootService() {
 
                 val events = endcEvents.distinct().takeLast(60).map { if (redact) RadioLogDigest.redact(it) else it }
                 val summary = buildString {
-                    appendLine("Pixel IMS 5G radio log capture")
+                    appendLine(Localize.tr("Pixel IMS 5G radio log capture"))
                     appendLine("Captured: ${stamp.format(Date())}")
                     appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE}")
                     appendLine("Baseband: ${runCommand("/system/bin/getprop", "gsm.version.baseband").output.trim()}")
@@ -750,7 +751,7 @@ class PrivilegedService : RootService() {
                         if (bootAtMs > 0) {
                             "Last boot: ${stamp.format(Date(bootAtMs))} (up ${"%.1f".format(Locale.US, uptimeMs / 3_600_000.0)} h)"
                         } else {
-                            "Last boot: unknown"
+                            Localize.tr("Last boot: unknown")
                         },
                     )
                     appendLine()
@@ -767,7 +768,7 @@ class PrivilegedService : RootService() {
                     appendLine(
                         if (includeModem) {
                             "  $modemFileCount modem log file(s), ${modemBytes / 1024} KiB, in modem-dm/. " +
-                                "NOT redacted: they contain subscriber identifiers. Decode offline (for example with scat)."
+                                Localize.tr("NOT redacted: they contain subscriber identifiers. Decode offline (for example with scat).")
                         } else {
                             "  Not included in this capture."
                         },
@@ -776,7 +777,7 @@ class PrivilegedService : RootService() {
                     appendLine("5G / EN-DC timeline (changes only, newest last):")
                     if (events.isEmpty()) appendLine("  none found") else events.forEach { appendLine("  $it") }
                     appendLine()
-                    appendLine("Modem UE-capability logs (oldest first; a table-only log is not an empty capability):")
+                    appendLine(Localize.tr("Modem UE-capability logs (oldest first; a table-only log is not an empty capability):"))
                     if (uecap.length() == 0) appendLine("  none found")
                     for (i in 0 until uecap.length()) appendLine("  ${uecap.getString(i)}")
                     if (skipped.length() > 0) {
@@ -835,7 +836,7 @@ class PrivilegedService : RootService() {
         private fun airplaneCycle(offSeconds: Int): JSONObject {
             val before = runCommand(SETTINGS, "get", "global", "airplane_mode_on").output.trim()
             if (before == "1") {
-                return JSONObject().put("ok", false).put("message", "Airplane mode is already on; leaving it alone.")
+                return JSONObject().put("ok", false).put("message", Localize.tr("Airplane mode is already on; leaving it alone."))
             }
             val on = runCommand(CMD, "connectivity", "airplane-mode", "enable")
             check(on.exitCode == 0) { "Airplane mode could not be turned on: ${on.output.trim().take(200)}" }
@@ -850,7 +851,7 @@ class PrivilegedService : RootService() {
             return JSONObject()
                 .put("ok", ok)
                 .put("offMs", System.currentTimeMillis() - startedAt)
-                .put("message", if (ok) "Airplane mode cycled for ${offSeconds}s." else "Airplane mode is still on; turn it off by hand.")
+                .put("message", if (ok) "Airplane mode cycled for ${offSeconds}s." else Localize.tr("Airplane mode is still on; turn it off by hand."))
         }
 
         /**
@@ -892,7 +893,7 @@ class PrivilegedService : RootService() {
         private fun switchModemLogging(enable: Boolean): JSONObject {
             val before = modemLoggingStatus()
             if (before.getString("state") == RadioLogDigest.ModemLoggingState.UNSUPPORTED.name) {
-                return before.put("ok", false).put("message", "This build does not expose Shannon modem logging properties.")
+                return before.put("ok", false).put("message", Localize.tr("This build does not expose Shannon modem logging properties."))
             }
             val set = runCommand("/system/bin/setprop", MODEM_LOGGING_PERSIST_PROP, enable.toString())
             if (set.exitCode != 0) {
@@ -907,11 +908,11 @@ class PrivilegedService : RootService() {
             }
             val reached = now.getString("state") == target.name
             val message = when {
-                reached && enable -> "Modem logging is running."
-                reached -> "Modem logging is off."
-                enable -> "Requested, but the vendor logger has not reported running yet. Check again in a minute; " +
-                    "if it stays this way, this build ignores the switch."
-                else -> "Requested off, but the vendor logger still reports running."
+                reached && enable -> Localize.tr("Modem logging is running.")
+                reached -> Localize.tr("Modem logging is off.")
+                enable -> Localize.tr("Requested, but the vendor logger has not reported running yet. Check again in a minute; ") +
+                    Localize.tr("if it stays this way, this build ignores the switch.")
+                else -> Localize.tr("Requested off, but the vendor logger still reports running.")
             }
             return now.put("ok", reached).put("message", message)
         }
@@ -966,7 +967,7 @@ class PrivilegedService : RootService() {
                 "Unsupported device '$device'. This patch is limited to known Google Tensor Pixels."
             }
             val manager = detectModuleManager()
-                ?: error("No module manager (Magisk, KernelSU or APatch) was detected. The modem database patch needs one.")
+                ?: error(Localize.tr("No module manager (Magisk, KernelSU or APatch) was detected. The modem database patch needs one."))
             val singleFileMount = manager == ModuleManager.KERNELSU
             val source = File(REGIONAL_SOURCE_DB)
             check(source.isFile) { "The Tensor carrier database was not found at $REGIONAL_SOURCE_DB." }
@@ -985,7 +986,7 @@ class PrivilegedService : RootService() {
 
             val workDir = File(cacheDirectory(), "regional-modem-patch").apply {
                 deleteRecursively()
-                check(mkdirs()) { "Unable to create the patch staging directory." }
+                check(mkdirs()) { Localize.tr("Unable to create the patch staging directory.") }
             }
             val stagedDatabase = File(workDir, "cfg.db")
             source.copyTo(stagedDatabase, overwrite = true)
@@ -994,12 +995,12 @@ class PrivilegedService : RootService() {
             patchAndValidateCarrierDatabase(stagedDatabase)
             val patchedSha = stagedDatabase.sha256()
             check(sourceSha != patchedSha) {
-                "The database already uses the requested wildcard profile; no patch was staged."
+                Localize.tr("The database already uses the requested wildcard profile; no patch was staged.")
             }
 
             val pendingModule = File("$REGIONAL_MODULE_DIR.new").apply {
                 deleteRecursively()
-                check(mkdirs()) { "Unable to create the Magisk module staging directory." }
+                check(mkdirs()) { Localize.tr("Unable to create the Magisk module staging directory.") }
             }
             File(pendingModule, "module.prop").writeText(
                 """
@@ -1028,7 +1029,7 @@ class PrivilegedService : RootService() {
                 val bootScript = File(pendingModule, "post-fs-data.sh")
                 bootScript.writeText(regionalSingleFileBootScript())
                 check(runCommand("/system/bin/chmod", "0755", bootScript.path).exitCode == 0) {
-                    "Unable to make the single-file boot mount executable."
+                    Localize.tr("Unable to make the single-file boot mount executable.")
                 }
             }
             val targetDatabase = File(
@@ -1036,7 +1037,7 @@ class PrivilegedService : RootService() {
                 if (singleFileMount) "files/cfg.db" else "system/vendor/firmware/carrierconfig/cfg.db",
             ).apply {
                 check(parentFile?.mkdirs() == true || parentFile?.isDirectory == true) {
-                    "Unable to create the systemless vendor overlay."
+                    Localize.tr("Unable to create the systemless vendor overlay.")
                 }
             }
             stagedDatabase.copyTo(targetDatabase, overwrite = true)
@@ -1052,14 +1053,14 @@ class PrivilegedService : RootService() {
                         pendingModule.path,
                     ).exitCode == 0,
                 ) {
-                    "Unable to assign the Magisk module SELinux label."
+                    Localize.tr("Unable to assign the Magisk module SELinux label.")
                 }
             }
             check(runCommand("/system/bin/chmod", "0755", File(pendingModule, "service.sh").path).exitCode == 0) {
-                "Unable to make the module boot service executable."
+                Localize.tr("Unable to make the module boot service executable.")
             }
             check(runCommand("/system/bin/chmod", "0644", targetDatabase.path).exitCode == 0) {
-                "Unable to set modem database permissions."
+                Localize.tr("Unable to set modem database permissions.")
             }
             // OverlayFS exposes the highest directory's metadata. A single correctly labelled
             // cfg.db is insufficient if its firmware ancestors retain data/adb labels.
@@ -1072,7 +1073,7 @@ class PrivilegedService : RootService() {
             }
             if (singleFileMount) {
                 check(copyLabel(REGIONAL_SOURCE_DB, targetDatabase.path)) {
-                    "Unable to preserve the live database SELinux label; no module was activated."
+                    Localize.tr("Unable to preserve the live database SELinux label; no module was activated.")
                 }
             } else {
                 applyRegionalOverlayLabels(pendingModule.path, copyLabel = copyLabel)
@@ -1080,18 +1081,18 @@ class PrivilegedService : RootService() {
 
             val moduleDir = File(REGIONAL_MODULE_DIR)
             if (moduleDir.exists()) {
-                check(moduleDir.canonicalPath == REGIONAL_MODULE_DIR) { "Unsafe module target path." }
-                check(moduleDir.deleteRecursively()) { "Unable to replace the previous regional patch." }
+                check(moduleDir.canonicalPath == REGIONAL_MODULE_DIR) { Localize.tr("Unsafe module target path.") }
+                check(moduleDir.deleteRecursively()) { Localize.tr("Unable to replace the previous regional patch.") }
             }
-            check(pendingModule.renameTo(moduleDir)) { "Unable to activate the staged Magisk module." }
+            check(pendingModule.renameTo(moduleDir)) { Localize.tr("Unable to activate the staged Magisk module.") }
             workDir.deleteRecursively()
 
             return regionalPatchStatus(
                 rebootRequired = true,
                 message = if (singleFileMount) {
-                    "Verified single-file modem module installed. Reboot to bind only cfg.db. No metamodule is required."
+                    Localize.tr("Verified single-file modem module installed. Reboot to bind only cfg.db. No metamodule is required.")
                 } else {
-                    "Validated systemless modem patch installed. Reboot to load it."
+                    Localize.tr("Validated systemless modem patch installed. Reboot to load it.")
                 },
             ).toString()
         }
@@ -1153,14 +1154,14 @@ class PrivilegedService : RootService() {
                 )
             }
             val defaultMessage = when {
-                !table.exists() -> "This phone has no network-to-capability table; its modem reports its 5G bands itself."
-                liveEntries == null -> "The capability table could not be read."
-                removalPending -> "Removal is scheduled. Reboot to restore the stock capability table."
-                pendingReboot -> "Capability patch installed. Reboot so the modem reads it."
-                active -> "The 5G band capability patch is mounted."
-                installed -> "The capability patch is installed but not mounted. Boot result: " +
+                !table.exists() -> Localize.tr("This phone has no network-to-capability table; its modem reports its 5G bands itself.")
+                liveEntries == null -> Localize.tr("The capability table could not be read.")
+                removalPending -> Localize.tr("Removal is scheduled. Reboot to restore the stock capability table.")
+                pendingReboot -> Localize.tr("Capability patch installed. Reboot so the modem reads it.")
+                active -> Localize.tr("The 5G band capability patch is mounted.")
+                installed -> Localize.tr("The capability patch is installed but not mounted. Boot result: ") +
                     File(module, "bind.status").readSmallText().ifBlank { "none" } + "."
-                else -> "Capability table read."
+                else -> Localize.tr("Capability table read.")
             }
             return JSONObject()
                 .put("supported", device in TENSOR_DEVICES && liveEntries != null)
@@ -1184,12 +1185,12 @@ class PrivilegedService : RootService() {
         private fun installCapabilityModule(mccs: List<String>, sims: List<Pair<String, String>>): String {
             val device = Build.DEVICE.lowercase()
             check(device in TENSOR_DEVICES) { "Unsupported device '$device'. This patch is limited to known Google Tensor Pixels." }
-            check(mccs.isNotEmpty() && mccs.all { it.length == 3 && it.all(Char::isDigit) }) { "No valid country code was given." }
+            check(mccs.isNotEmpty() && mccs.all { it.length == 3 && it.all(Char::isDigit) }) { Localize.tr("No valid country code was given.") }
             val manager = detectModuleManager()
-                ?: error("No module manager (Magisk, KernelSU or APatch) was detected. The capability patch needs one.")
+                ?: error(Localize.tr("No module manager (Magisk, KernelSU or APatch) was detected. The capability patch needs one."))
             val table = File(CAPABILITY_TABLE)
             check(table.isFile) {
-                "This phone has no network-to-capability table, so its modem already reports its own 5G bands. This patch is not needed."
+                Localize.tr("This phone has no network-to-capability table, so its modem already reports its own 5G bands. This patch is not needed.")
             }
             allowVendorFirmwareRead(manager)
             check(table.canRead()) { "SELinux refused read access to the capability table under ${manager.label}." }
@@ -1205,7 +1206,7 @@ class PrivilegedService : RootService() {
 
             val pending = File("$CAPABILITY_MODULE_DIR.new").apply {
                 deleteRecursively()
-                check(mkdirs()) { "Unable to create the module staging directory." }
+                check(mkdirs()) { Localize.tr("Unable to create the module staging directory.") }
             }
             File(pending, "module.prop").writeText(
                 """
@@ -1229,25 +1230,25 @@ class PrivilegedService : RootService() {
                 val bootScript = File(pending, "post-fs-data.sh")
                 bootScript.writeText(regionalSingleFileBootScript(CAPABILITY_TABLE, "ap_plmn_mapping.binarypb"))
                 check(runCommand("/system/bin/chmod", "0755", bootScript.path).exitCode == 0) {
-                    "Unable to make the single-file boot mount executable."
+                    Localize.tr("Unable to make the single-file boot mount executable.")
                 }
             }
             val target = File(
                 pending,
                 if (singleFileMount) "files/ap_plmn_mapping.binarypb" else "system/vendor/firmware/uecapconfig/ap_plmn_mapping.binarypb",
             ).apply {
-                check(parentFile?.mkdirs() == true || parentFile?.isDirectory == true) { "Unable to create the module file tree." }
+                check(parentFile?.mkdirs() == true || parentFile?.isDirectory == true) { Localize.tr("Unable to create the module file tree.") }
             }
             target.writeBytes(patched)
             if (manager == ModuleManager.MAGISK) {
                 check(runCommand("/system/bin/chcon", "-R", "u:object_r:magisk_file:s0", pending.path).exitCode == 0) {
-                    "Unable to assign the Magisk module SELinux label."
+                    Localize.tr("Unable to assign the Magisk module SELinux label.")
                 }
             }
             check(runCommand("/system/bin/chmod", "0755", File(pending, "service.sh").path).exitCode == 0) {
-                "Unable to make the module boot service executable."
+                Localize.tr("Unable to make the module boot service executable.")
             }
-            check(runCommand("/system/bin/chmod", "0644", target.path).exitCode == 0) { "Unable to set the table's permissions." }
+            check(runCommand("/system/bin/chmod", "0644", target.path).exitCode == 0) { Localize.tr("Unable to set the table's permissions.") }
             val copyLabel: (String, String) -> Boolean = { reference, stagedPath ->
                 val context = readFileSelinuxContext(reference)
                 context != null &&
@@ -1256,16 +1257,16 @@ class PrivilegedService : RootService() {
             }
             if (singleFileMount) {
                 check(copyLabel(CAPABILITY_TABLE, target.path)) {
-                    "Unable to preserve the live table's SELinux label; no module was activated."
+                    Localize.tr("Unable to preserve the live table's SELinux label; no module was activated.")
                 }
             } else {
                 applyRegionalOverlayLabels(pending.path, capabilityOverlayLabelPaths, copyLabel = copyLabel)
             }
             if (module.exists()) {
-                check(module.canonicalPath == CAPABILITY_MODULE_DIR) { "Unsafe module target path." }
-                check(module.deleteRecursively()) { "Unable to replace the previous capability patch." }
+                check(module.canonicalPath == CAPABILITY_MODULE_DIR) { Localize.tr("Unsafe module target path.") }
+                check(module.deleteRecursively()) { Localize.tr("Unable to replace the previous capability patch.") }
             }
-            check(pending.renameTo(module)) { "Unable to activate the staged module." }
+            check(pending.renameTo(module)) { Localize.tr("Unable to activate the staged module.") }
             return capabilityPatchStatus(
                 sims,
                 rebootRequired = true,
@@ -1282,7 +1283,7 @@ class PrivilegedService : RootService() {
             )
             try {
                 check(database.rawQuery("PRAGMA integrity_check", null).use { it.moveToFirst() && it.getString(0) == "ok" }) {
-                    "The stock carrier database failed SQLite integrity checking."
+                    Localize.tr("The stock carrier database failed SQLite integrity checking.")
                 }
                 val tableNames = database.rawQuery(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('confnames','confmap')",
@@ -1293,7 +1294,7 @@ class PrivilegedService : RootService() {
                     }
                 }
                 check(tableNames == setOf("confnames", "confmap")) {
-                    "Unsupported carrier database schema: required tables are missing."
+                    Localize.tr("Unsupported carrier database schema: required tables are missing.")
                 }
                 val profileExists = database.rawQuery(
                     "SELECT COUNT(*) FROM confmap WHERE carrier_id=(" +
@@ -1322,13 +1323,13 @@ class PrivilegedService : RootService() {
                             "AND confman=$profile",
                         null,
                     ).use { it.moveToFirst() && it.getInt(0) == 3 }
-                    check(mapped) { "The wildcard/PTCRB carrier mappings were not retained." }
+                    check(mapped) { Localize.tr("The wildcard/PTCRB carrier mappings were not retained.") }
                     database.setTransactionSuccessful()
                 } finally {
                     database.endTransaction()
                 }
                 check(database.rawQuery("PRAGMA integrity_check", null).use { it.moveToFirst() && it.getString(0) == "ok" }) {
-                    "The patched carrier database failed SQLite integrity checking."
+                    Localize.tr("The patched carrier database failed SQLite integrity checking.")
                 }
             } finally {
                 database.close()
@@ -1383,38 +1384,38 @@ class PrivilegedService : RootService() {
                 patchedSha.isNotBlank() && File(REGIONAL_SOURCE_DB).sha256().equals(patchedSha, ignoreCase = true)
             }.getOrDefault(false)
             return when {
-                device !in TENSOR_DEVICES -> "This device is not in the validated Tensor Pixel list."
+                device !in TENSOR_DEVICES -> Localize.tr("This device is not in the validated Tensor Pixel list.")
                 manager == null ->
-                    "A module manager (Magisk, KernelSU or APatch) is required; Shizuku cannot overlay vendor firmware."
-                !File(REGIONAL_SOURCE_DB).isFile -> "The Tensor carrier database was not found on this firmware."
-                File(module, "remove").isFile -> "Removal is scheduled. Reboot to restore the stock modem database."
-                File(module, ".pending_reboot").isFile -> "Patch installed. Reboot is required before it becomes active."
+                    Localize.tr("A module manager (Magisk, KernelSU or APatch) is required; Shizuku cannot overlay vendor firmware.")
+                !File(REGIONAL_SOURCE_DB).isFile -> Localize.tr("The Tensor carrier database was not found on this firmware.")
+                File(module, "remove").isFile -> Localize.tr("Removal is scheduled. Reboot to restore the stock modem database.")
+                File(module, ".pending_reboot").isFile -> Localize.tr("Patch installed. Reboot is required before it becomes active.")
                 database.isFile && active && bootStatus == "active-late-load" ->
-                    "The patched regional carrier database was mounted after boot by KernelSU late-load " +
+                    Localize.tr("The patched regional carrier database was mounted after boot by KernelSU late-load ") +
                         "(temporary root). The modem read the stock database at boot, so toggle airplane mode " +
-                        "or reinsert the SIM before judging the result. Temporary root must be applied again " +
-                        "after every reboot."
+                        Localize.tr("or reinsert the SIM before judging the result. Temporary root must be applied again ") +
+                        Localize.tr("after every reboot.")
                 database.isFile && active ->
-                    "The patched regional carrier database is mounted."
+                    Localize.tr("The patched regional carrier database is mounted.")
                 database.isFile && method == "single-file-bind" ->
-                    "Single-file boot mount is inactive. " + if (bootStatus.isNotBlank()) {
+                    Localize.tr("Single-file boot mount is inactive. ") + if (bootStatus.isNotBlank()) {
                         "Boot result: $bootStatus."
                     } else {
-                        "Confirm the module is enabled in KernelSU and reboot. No metamodule is required."
+                        Localize.tr("Confirm the module is enabled in KernelSU and reboot. No metamodule is required.")
                     }
                 database.isFile && manager == ModuleManager.KERNELSU && !File(KERNELSU_METAMODULE).exists() ->
-                    "The old overlay module is inactive. Tap Revalidate for this firmware to replace it with " +
-                        "a single-file boot mount, then reboot. The replacement needs no metamodule."
+                    Localize.tr("The old overlay module is inactive. Tap Revalidate for this firmware to replace it with ") +
+                        Localize.tr("a single-file boot mount, then reboot. The replacement needs no metamodule.")
                 database.isFile ->
-                    "The patch module is installed, but the live modem database does not match it. Reboot and check " +
-                        "that your root manager is mounting system modules."
-                else -> "Ready for schema validation and systemless installation."
+                    Localize.tr("The patch module is installed, but the live modem database does not match it. Reboot and check ") +
+                        Localize.tr("that your root manager is mounting system modules.")
+                else -> Localize.tr("Ready for schema validation and systemless installation.")
             }
         }
 
         private fun cacheDirectory(): File =
             File("/data/local/tmp/pixelims5g").apply {
-                check(mkdirs() || isDirectory) { "Unable to access the root staging directory." }
+                check(mkdirs() || isDirectory) { Localize.tr("Unable to access the root staging directory.") }
             }
 
         private fun regionalModuleDatabase(module: File): File =
@@ -1631,7 +1632,7 @@ class PrivilegedService : RootService() {
                 .sorted()
                 .take(180)
                 .joinToString("\n")
-                .ifBlank { "No matching modem/carrier properties were exposed." }
+                .ifBlank { Localize.tr("No matching modem/carrier properties were exposed.") }
 
         private fun extractCarrierConfig(raw: String): String =
             raw.lineSequence()
@@ -1646,7 +1647,7 @@ class PrivilegedService : RootService() {
                 .take(500)
                 .joinToString("\n")
                 .take(180_000)
-                .ifBlank { "No matching active CarrierConfig evidence was exposed." }
+                .ifBlank { Localize.tr("No matching active CarrierConfig evidence was exposed.") }
 
         private fun extractPhysicalChannels(raw: String): String {
             val scope = "scope=device-global TelephonyRegistry; subscription/phone provenance is not exposed by this API"

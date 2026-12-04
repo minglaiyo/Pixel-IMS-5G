@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Activity
 import android.app.DownloadManager
@@ -84,7 +85,7 @@ fun About() {
                     context.getString(R.string.up_to_date, BuildConfig.VERSION_NAME)
                 }
             } catch (e: Exception) {
-                status = context.getString(R.string.update_check_failed, e.message ?: "Unknown error")
+                status = context.getString(R.string.update_check_failed, e.message ?: Localize.tr("Unknown error"))
             } finally {
                 checking = false
             }
@@ -258,13 +259,13 @@ fun About() {
             onClick = { UpdateManager.open(context, UPSTREAM_PROJECT) },
         )
         ClickablePropertyView(
-            label = "Tensor cfg.db research",
+            label = Localize.tr("Tensor cfg.db research"),
             value = stringResource(R.string.modem_patch_credit),
             onClick = { UpdateManager.open(context, MODEM_PATCH_REFERENCE) },
         )
         ClickablePropertyView(
             label = stringResource(R.string.license),
-            value = "GNU General Public License v3.0",
+            value = Localize.tr("GNU General Public License v3.0"),
             onClick = { UpdateManager.open(context, "https://www.gnu.org/licenses/gpl-3.0.html") },
         )
         Text(stringResource(R.string.unofficial_notice), modifier = Modifier.padding(8.dp, 0.dp, 8.dp, 32.dp))

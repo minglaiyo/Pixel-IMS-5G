@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import org.json.JSONObject
 
@@ -19,17 +20,17 @@ data class RootVoWifiStatus(
 ) {
     val modeLabel: String
         get() = when (mode) {
-            0 -> "Wi-Fi only"
-            1 -> "Cellular preferred"
-            2 -> "Wi-Fi preferred"
+            0 -> Localize.tr("Wi-Fi only")
+            1 -> Localize.tr("Cellular preferred")
+            2 -> Localize.tr("Wi-Fi preferred")
             else -> "Unknown"
         }
 
     val roamingModeLabel: String
         get() = when (roamingMode) {
-            0 -> "Wi-Fi only"
-            1 -> "Cellular preferred"
-            2 -> "Wi-Fi preferred"
+            0 -> Localize.tr("Wi-Fi only")
+            1 -> Localize.tr("Cellular preferred")
+            2 -> Localize.tr("Wi-Fi preferred")
             else -> "Unknown"
         }
 
@@ -37,13 +38,13 @@ data class RootVoWifiStatus(
         get() = when (registrationState) {
             2 -> "Registered"
             1 -> "Registering"
-            0 -> "Not registered"
+            0 -> Localize.tr("Not registered")
             else -> "Unknown"
         }
 
     val transportLabel: String
         get() = when (transportType) {
-            2 -> "IWLAN (VoWiFi)"
+            2 -> Localize.tr("IWLAN (VoWiFi)")
             1 -> "Cellular"
             else -> "Unknown"
         }

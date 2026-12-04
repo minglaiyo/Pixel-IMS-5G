@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.os.Build.VERSION_CODES
 import android.telephony.CarrierConfigManager
@@ -33,7 +34,7 @@ data class BooleanControl(
     fun valuesFor(on: Boolean): Map<String, Boolean> = if (on) onValues else onValues.mapValues { !it.value }
 
     /**
-     * Reads the raw value of [readKey] as "this control is on".
+     * Reads the raw value of [readKey] as Localize.tr("this control is on").
      *
      * 4G+ is the case that matters: it is on when its hide key is false, so a
      * raw true does not always mean on.

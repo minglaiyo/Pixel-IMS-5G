@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,11 +90,11 @@ internal fun HomeDashboard(
     val patch = ui.checks.firstOrNull { it.id == "patch" }
     val ims = ui.checks.firstOrNull { it.id == "ims" }
     val headline = when {
-        selected == null -> "No active SIM"
-        ui.loading -> "Checking setup…"
+        selected == null -> Localize.tr("No active SIM")
+        ui.loading -> Localize.tr("Checking setup…")
         access?.status == CheckStatus.FAIL -> "Connect $accessMode"
-        setupChecks.any { it.status == CheckStatus.FAIL } -> "Review your setup"
-        else -> "Settings checked"
+        setupChecks.any { it.status == CheckStatus.FAIL } -> Localize.tr("Review your setup")
+        else -> Localize.tr("Settings checked")
     }
 
     Column(
@@ -103,7 +104,7 @@ internal fun HomeDashboard(
         PageTitle("Home") {
             GlassIconButton(
                 Icons.Filled.Refresh,
-                "Check now",
+                Localize.tr("Check now"),
                 {
                     actions.onReload()
                     onRefresh()
@@ -122,42 +123,42 @@ internal fun HomeDashboard(
             title = headline,
             eyebrow = listOfNotNull(selected?.name, "$accessMode access").joinToString(" · "),
             body = when {
-                selected == null -> "Insert or enable a SIM. Setup options appear when access is connected and Android reports a subscription."
-                ui.loading -> "Reading access, calling settings and modem compatibility for this SIM."
+                selected == null -> Localize.tr("Insert or enable a SIM. Setup options appear when access is connected and Android reports a subscription.")
+                ui.loading -> Localize.tr("Reading access, calling settings and modem compatibility for this SIM.")
                 access?.status == CheckStatus.FAIL -> access.detail
-                setupChecks.any { it.status == CheckStatus.FAIL } -> "Some settings need attention. Review the checks below before applying a change."
-                else -> "Access, calling settings and modem compatibility look right. Open Network for the live connection."
+                setupChecks.any { it.status == CheckStatus.FAIL } -> Localize.tr("Some settings need attention. Review the checks below before applying a change.")
+                else -> Localize.tr("Access, calling settings and modem compatibility look right. Open Network for the live connection.")
             },
             footnote = if (ui.checkedAt > 0) {
                 "${if (refreshing) "Updating · last check" else "Setup checked"} " +
                     "${SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(ui.checkedAt))} · does not confirm a live 5G connection"
             } else {
-                "Setup checks do not confirm a live 5G connection"
+                Localize.tr("Setup checks do not confirm a live 5G connection")
             },
         )
         if (fixContent != null && selected != null) {
-            GroupLabel("Fix 5G")
+            GroupLabel(Localize.tr("Fix 5G"))
             fixContent()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HomeTile(
                 "5G mode setting",
                 ui.checks.firstOrNull { it.id == "nr_mode" }?.let {
-                    if (it.status == CheckStatus.PASS) "Enabled" else if (it.status == CheckStatus.FAIL) "Off" else "Not reported"
-                } ?: if (ui.loading) "Checking" else "Not reported",
-                "Allows 5G; not proof of a connection",
+                    if (it.status == CheckStatus.PASS) "Enabled" else if (it.status == CheckStatus.FAIL) "Off" else Localize.tr("Not reported")
+                } ?: if (ui.loading) "Checking" else Localize.tr("Not reported"),
+                Localize.tr("Allows 5G; not proof of a connection"),
                 StatusTone.ACCENT,
                 Modifier.weight(1f),
             )
             HomeTile(
-                "Calling support",
+                Localize.tr("Calling support"),
                 when {
                     ui.loading -> "Checking"
-                    ims?.status == CheckStatus.PASS -> "IMS supported"
-                    ims?.status == CheckStatus.FAIL -> "Not supported"
-                    else -> "Not reported"
+                    ims?.status == CheckStatus.PASS -> Localize.tr("IMS supported")
+                    ims?.status == CheckStatus.FAIL -> Localize.tr("Not supported")
+                    else -> Localize.tr("Not reported")
                 },
-                "Registration is in Network",
+                Localize.tr("Registration is in Network"),
                 if (ims?.status == CheckStatus.PASS) StatusTone.SUCCESS else StatusTone.NEUTRAL,
                 Modifier.weight(1f),
             )
@@ -169,9 +170,9 @@ internal fun HomeDashboard(
                     ui.loading -> "Checking"
                     access?.status == CheckStatus.PASS -> "Connected"
                     access?.status == CheckStatus.FAIL -> "Disconnected"
-                    else -> "Not reported"
+                    else -> Localize.tr("Not reported")
                 },
-                "Reads and applies settings",
+                Localize.tr("Reads and applies settings"),
                 when (access?.status) {
                     CheckStatus.PASS -> StatusTone.SUCCESS
                     CheckStatus.FAIL -> StatusTone.DANGER
@@ -180,16 +181,16 @@ internal fun HomeDashboard(
                 Modifier.weight(1f),
             )
             HomeTile(
-                "Modem compatibility",
+                Localize.tr("Modem compatibility"),
                 when {
                     ui.loading -> "Checking"
-                    patch?.status == CheckStatus.PASS -> "Patch mounted"
-                    patch == null -> "Not reported"
-                    accessMode == "Shizuku" -> "Root required"
-                    patch.status == CheckStatus.UNKNOWN -> "Not reported"
-                    else -> "Check below"
+                    patch?.status == CheckStatus.PASS -> Localize.tr("Patch mounted")
+                    patch == null -> Localize.tr("Not reported")
+                    accessMode == "Shizuku" -> Localize.tr("Root required")
+                    patch.status == CheckStatus.UNKNOWN -> Localize.tr("Not reported")
+                    else -> Localize.tr("Check below")
                 },
-                "Separate from 5G connection",
+                Localize.tr("Separate from 5G connection"),
                 if (patch?.status == CheckStatus.PASS) StatusTone.SUCCESS else StatusTone.NEUTRAL,
                 Modifier.weight(1f),
             )
@@ -200,16 +201,16 @@ internal fun HomeDashboard(
         }
 
         if (patchContent != null) {
-            GroupLabel("Regional 5G patch")
+            GroupLabel(Localize.tr("Regional 5G patch"))
             patchContent()
         }
 
         if (selected != null) {
-            GroupLabel("Setup checks")
+            GroupLabel(Localize.tr("Setup checks"))
             GroupCard {
                 if (ui.loading) {
                     ListRow(
-                        title = "Reading this SIM…",
+                        title = Localize.tr("Reading this SIM…"),
                         leading = { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
                     )
                 }
@@ -228,7 +229,7 @@ internal fun HomeDashboard(
         GroupCard(Modifier.padding(top = 2.dp)) {
             ListRow(
                 "Controls",
-                subtitle = "Carrier settings for a SIM",
+                subtitle = Localize.tr("Carrier settings for a SIM"),
                 onClick = { onNavigate("controls") },
                 leading = { IconTile(Icons.Rounded.Tune, IosColors.gray) },
             ) { Chevron() }
@@ -236,37 +237,37 @@ internal fun HomeDashboard(
                 IconRowDivider()
                 ListRow(
                     "Bands",
-                    subtitle = "LTE and 5G bands for this SIM",
+                    subtitle = Localize.tr("LTE and 5G bands for this SIM"),
                     onClick = { onNavigate("bands/$selectedId") },
                     leading = { IconTile(Icons.Rounded.SignalCellularAlt, IosColors.green) },
                 ) { Chevron() }
             }
             IconRowDivider()
             ListRow(
-                "Deep diagnostics",
-                subtitle = "Attach trace, physical channels, carrier settings",
+                Localize.tr("Deep diagnostics"),
+                subtitle = Localize.tr("Attach trace, physical channels, carrier settings"),
                 onClick = { onNavigate("network/diagnostics") },
                 leading = { IconTile(Icons.Rounded.Insights, IosColors.indigo) },
             ) { Chevron() }
             IconRowDivider()
             ListRow(
-                "Fund this project",
+                Localize.tr("Fund this project"),
                 subtitle = "Support new fixes and devices · Special thanks",
                 onClick = actions.onAbout,
                 leading = { IconTile(Icons.Rounded.Favorite, IosColors.pink) },
             ) { Chevron() }
             IconRowDivider()
             ListRow(
-                "How to use",
-                subtitle = "Setup, states, troubleshooting",
+                Localize.tr("How to use"),
+                subtitle = Localize.tr("Setup, states, troubleshooting"),
                 onClick = { onNavigate("home/how-to") },
                 leading = { IconTile(Icons.AutoMirrored.Rounded.MenuBook, IosColors.blue) },
             ) { Chevron() }
             if (actions.restoreAvailable) {
                 IconRowDivider()
                 ListRow(
-                    "Restore and reboot",
-                    subtitle = "Undo applied changes",
+                    Localize.tr("Restore and reboot"),
+                    subtitle = Localize.tr("Undo applied changes"),
                     onClick = actions.onRestore,
                     leading = { IconTile(Icons.Rounded.PowerSettingsNew, IosColors.red) },
                 ) { Chevron() }
@@ -340,7 +341,7 @@ private fun HomeCheck(
         StatusPill(
             when (check.status) {
                 CheckStatus.PASS -> "Confirmed"
-                CheckStatus.FAIL -> if (check.id == "endc") "Not connected" else "Needs attention"
+                CheckStatus.FAIL -> if (check.id == "endc") Localize.tr("Not connected") else Localize.tr("Needs attention")
                 CheckStatus.WARN -> "Review"
                 CheckStatus.UNKNOWN -> "Unknown"
             },

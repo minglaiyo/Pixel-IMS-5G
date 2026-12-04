@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.components
+import dev.bluehouse.enablevolte.Localize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,7 @@ import dev.bluehouse.enablevolte.FiveGFixViewModel
 import dev.bluehouse.enablevolte.ReadinessRules
 import dev.bluehouse.enablevolte.ui.theme.IosType
 
-/** "Fix 5G on this device": the verdict, the one-tap fix and the manual patch options. */
+/** Localize.tr("Fix 5G on this device"): the verdict, the one-tap fix and the manual patch options. */
 @Composable
 fun FiveGFixCard(viewModel: FiveGFixViewModel, carrierName: String) {
     val ui by viewModel.state.collectAsState()
@@ -66,31 +67,31 @@ internal fun FiveGFixContent(
     val report = plan?.report ?: BandReport.UNKNOWN
     val busy = ui.busy != null
     val title = when {
-        ui.loading -> "Checking what this phone tells the tower…"
-        ui.rebootNeeded || report == BandReport.FIX_PENDING_REBOOT -> "Reboot to finish the fix"
-        report == BandReport.HIDDEN -> "This phone hides its 5G bands"
+        ui.loading -> Localize.tr("Checking what this phone tells the tower…")
+        ui.rebootNeeded || report == BandReport.FIX_PENDING_REBOOT -> Localize.tr("Reboot to finish the fix")
+        report == BandReport.HIDDEN -> Localize.tr("This phone hides its 5G bands")
         report == BandReport.FIXED_BY_PATCH -> "5G bands fixed"
-        report == BandReport.OWN_REPORT || report == BandReport.CARRIER_PROFILE -> "This phone reports its 5G bands"
+        report == BandReport.OWN_REPORT || report == BandReport.CARRIER_PROFILE -> Localize.tr("This phone reports its 5G bands")
         else -> "5G capability not checked"
     }
     val network = listOfNotNull(carrierName.ifBlank { null }, ui.plmn?.let { "${it.take(3)}-${it.drop(3)}" }).joinToString(" · ")
 
     HeroCard(
         title = title,
-        eyebrow = "Fix 5G" + if (network.isNotBlank()) " · $network" else "",
+        eyebrow = Localize.tr("Fix 5G") + if (network.isNotBlank()) " · $network" else "",
         body = when {
-            ui.loading -> "Reading the modem's capability table for this SIM."
-            !ui.rootMode -> "Fix 5G turns on VoLTE, VoNR, the LTE+ icon, LTE+ and 5G for this SIM. " +
-                "Checking the 5G bands the phone reports and installing modem patches need root."
+            ui.loading -> Localize.tr("Reading the modem's capability table for this SIM.")
+            !ui.rootMode -> Localize.tr("Fix 5G turns on VoLTE, VoNR, the LTE+ icon, LTE+ and 5G for this SIM. ") +
+                Localize.tr("Checking the 5G bands the phone reports and installing modem patches need root.")
             else -> plan?.explanation
         },
-        footnote = "Proof on the network needs a 5G site: look for 5G NSA in Network, or run the Pixel 10 field run.",
+        footnote = Localize.tr("Proof on the network needs a 5G site: look for 5G NSA in Network, or run the Pixel 10 field run."),
     ) {
         Spacer(Modifier.size(8.dp))
         PrimaryPillButton(
             text = when (ui.busy) {
-                FiveGFixAction.AUTO -> "Fixing 5G…"
-                null -> "Fix 5G on this device"
+                FiveGFixAction.AUTO -> Localize.tr("Fixing 5G…")
+                null -> Localize.tr("Fix 5G on this device")
                 else -> "Working…"
             },
             onClick = { onRequest(FiveGFixAction.AUTO) },
@@ -99,7 +100,7 @@ internal fun FiveGFixContent(
         )
         if (ui.rebootNeeded) {
             Spacer(Modifier.size(6.dp))
-            TonalPillButton("Reboot now", { onRequest(FiveGFixAction.REBOOT) }, Modifier.fillMaxWidth(), enabled = !busy)
+            TonalPillButton(Localize.tr("Reboot now"), { onRequest(FiveGFixAction.REBOOT) }, Modifier.fillMaxWidth(), enabled = !busy)
         }
     }
 
@@ -110,15 +111,15 @@ internal fun FiveGFixContent(
 
     GroupCard {
         ListRow(
-            "Carrier settings",
-            subtitle = "VoLTE, VoNR, LTE+ icon, LTE+ and 5G NSA + SA for this SIM. Works with root or Shizuku.",
+            Localize.tr("Carrier settings"),
+            subtitle = Localize.tr("VoLTE, VoNR, LTE+ icon, LTE+ and 5G NSA + SA for this SIM. Works with root or Shizuku."),
             leading = { IconTile(Icons.Rounded.SettingsSuggest, IosColors.blue) },
         ) { StatusPill("Always", StatusTone.ACCENT) }
         IconRowDivider()
         val carrier = ui.carrier
         ListRow(
-            "Carrier database fix",
-            subtitle = "The original fix (cfg.db) used on Pixel 6, 6a, 7, 7 Pro, 7a and 8.",
+            Localize.tr("Carrier database fix"),
+            subtitle = Localize.tr("The original fix (cfg.db) used on Pixel 6, 6a, 7, 7 Pro, 7a and 8."),
             leading = { IconTile(Icons.Rounded.Storage, IosColors.indigo) },
         ) {
             when {
@@ -128,14 +129,14 @@ internal fun FiveGFixContent(
                 carrier.installed && carrier.active -> StatusPill("Active", StatusTone.SUCCESS)
                 carrier.installed -> StatusPill("Reboot", StatusTone.WARNING)
                 plan?.needsCarrierPatch == true -> StatusPill("Needed", StatusTone.WARNING)
-                else -> StatusPill("Not available", StatusTone.NEUTRAL)
+                else -> StatusPill(Localize.tr("Not available"), StatusTone.NEUTRAL)
             }
         }
         IconRowDivider()
         val capability = ui.capability
         ListRow(
             "5G band patch",
-            subtitle = "New for Pixel 9 and 10: lists your country under a 5G capability profile so the modem tells the tower its 5G bands.",
+            subtitle = Localize.tr("New for Pixel 9 and 10: lists your country under a 5G capability profile so the modem tells the tower its 5G bands."),
             leading = { IconTile(Icons.Rounded.Memory, IosColors.green) },
         ) {
             when {
@@ -145,13 +146,13 @@ internal fun FiveGFixContent(
                 capability.active -> StatusPill("Active", StatusTone.SUCCESS)
                 capability.installed -> StatusPill("Reboot", StatusTone.WARNING)
                 report == BandReport.HIDDEN -> StatusPill("Needed", StatusTone.DANGER)
-                else -> StatusPill("Not needed", StatusTone.SUCCESS)
+                else -> StatusPill(Localize.tr("Not needed"), StatusTone.SUCCESS)
             }
         }
         IconRowDivider()
         ListRow(
-            if (showManual) "Hide manual patches" else "Manual patches",
-            subtitle = "Install one patch, both, or remove them",
+            if (showManual) Localize.tr("Hide manual patches") else Localize.tr("Manual patches"),
+            subtitle = Localize.tr("Install one patch, both, or remove them"),
             leading = { IconTile(Icons.Rounded.Bolt, IosColors.orange) },
             onClick = { showManual = !showManual },
         ) {
@@ -172,33 +173,33 @@ private fun ManualPatches(ui: FiveGFixUiState, onRequest: (FiveGFixAction) -> Un
     val capabilityPossible = capability?.tablePresent == true && capability.targetProfileAvailable && capability.managerAvailable
     ContentCard {
         if (!ui.rootMode) {
-            NoteBox("Manual patches need root (Magisk, KernelSU or APatch).", StatusTone.NEUTRAL)
+            NoteBox(Localize.tr("Manual patches need root (Magisk, KernelSU or APatch)."), StatusTone.NEUTRAL)
         }
         if (capability?.checked == true && !capability.tablePresent) {
-            NoteBox("This phone has no capability table, so the 5G band patch does not apply. The carrier database fix is the one to use.", StatusTone.NEUTRAL)
+            NoteBox(Localize.tr("This phone has no capability table, so the 5G band patch does not apply. The carrier database fix is the one to use."), StatusTone.NEUTRAL)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TonalPillButton(
-                "Install carrier database fix only",
+                Localize.tr("Install carrier database fix only"),
                 { onRequest(FiveGFixAction.CARRIER_PATCH) },
                 Modifier.fillMaxWidth(),
                 enabled = !busy && carrier != null && (ReadinessRules.canInstallPatch(carrier) || ReadinessRules.canRevalidatePatch(carrier)),
             )
             TonalPillButton(
-                "Install 5G band patch only",
+                Localize.tr("Install 5G band patch only"),
                 { onRequest(FiveGFixAction.CAPABILITY_PATCH) },
                 Modifier.fillMaxWidth(),
                 enabled = !busy && capabilityPossible && ui.plmn != null,
             )
             TonalPillButton(
-                "Install both patches",
+                Localize.tr("Install both patches"),
                 { onRequest(FiveGFixAction.BOTH_PATCHES) },
                 Modifier.fillMaxWidth(),
                 enabled = !busy && capabilityPossible && ui.plmn != null,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TonalPillButton(
-                    "Remove carrier fix",
+                    Localize.tr("Remove carrier fix"),
                     { onRequest(FiveGFixAction.REMOVE_CARRIER_PATCH) },
                     Modifier.weight(1f),
                     enabled = !busy && carrier != null && ReadinessRules.canRemovePatch(carrier),
@@ -206,7 +207,7 @@ private fun ManualPatches(ui: FiveGFixUiState, onRequest: (FiveGFixAction) -> Un
                     small = true,
                 )
                 TonalPillButton(
-                    "Remove 5G band patch",
+                    Localize.tr("Remove 5G band patch"),
                     { onRequest(FiveGFixAction.REMOVE_CAPABILITY_PATCH) },
                     Modifier.weight(1f),
                     enabled = !busy && capability?.installed == true && !capability.removalPending,
@@ -214,7 +215,7 @@ private fun ManualPatches(ui: FiveGFixUiState, onRequest: (FiveGFixAction) -> Un
                     small = true,
                 )
             }
-            QuietButton("Check again", onRefresh, Modifier.padding(start = 4.dp))
+            QuietButton(Localize.tr("Check again"), onRefresh, Modifier.padding(start = 4.dp))
         }
         listOfNotNull(
             capability?.message?.takeIf { it.isNotBlank() }?.let { "5G band patch: $it" },
@@ -225,17 +226,17 @@ private fun ManualPatches(ui: FiveGFixUiState, onRequest: (FiveGFixAction) -> Un
 }
 
 private fun confirmTitle(action: FiveGFixAction) = when (action) {
-    FiveGFixAction.AUTO -> "Fix 5G on this device?"
-    FiveGFixAction.CARRIER_PATCH -> "Install the carrier database fix?"
-    FiveGFixAction.CAPABILITY_PATCH -> "Install the 5G band patch?"
-    FiveGFixAction.BOTH_PATCHES -> "Install both patches?"
-    FiveGFixAction.REMOVE_CARRIER_PATCH -> "Remove the carrier database fix?"
-    FiveGFixAction.REMOVE_CAPABILITY_PATCH -> "Remove the 5G band patch?"
-    FiveGFixAction.REBOOT -> "Reboot now?"
+    FiveGFixAction.AUTO -> Localize.tr("Fix 5G on this device?")
+    FiveGFixAction.CARRIER_PATCH -> Localize.tr("Install the carrier database fix?")
+    FiveGFixAction.CAPABILITY_PATCH -> Localize.tr("Install the 5G band patch?")
+    FiveGFixAction.BOTH_PATCHES -> Localize.tr("Install both patches?")
+    FiveGFixAction.REMOVE_CARRIER_PATCH -> Localize.tr("Remove the carrier database fix?")
+    FiveGFixAction.REMOVE_CAPABILITY_PATCH -> Localize.tr("Remove the 5G band patch?")
+    FiveGFixAction.REBOOT -> Localize.tr("Reboot now?")
 }
 
 private fun confirmButton(action: FiveGFixAction) = when (action) {
-    FiveGFixAction.AUTO -> "Fix 5G"
+    FiveGFixAction.AUTO -> Localize.tr("Fix 5G")
     FiveGFixAction.REBOOT -> "Reboot"
     FiveGFixAction.REMOVE_CARRIER_PATCH, FiveGFixAction.REMOVE_CAPABILITY_PATCH -> "Remove"
     else -> "Install"
@@ -243,10 +244,10 @@ private fun confirmButton(action: FiveGFixAction) = when (action) {
 
 private fun confirmText(action: FiveGFixAction, ui: FiveGFixUiState): String {
     val plan = ui.plan
-    val country = ui.plmn?.take(3) ?: "this SIM's country"
+    val country = ui.plmn?.take(3) ?: Localize.tr("this SIM's country")
     return when (action) {
         FiveGFixAction.AUTO -> buildString {
-            append("This turns on VoLTE, VoNR, the LTE+ icon, LTE+ and 5G NSA + SA for this SIM. Undo in Controls restores the previous settings.")
+            append(Localize.tr("This turns on VoLTE, VoNR, the LTE+ icon, LTE+ and 5G NSA + SA for this SIM. Undo in Controls restores the previous settings."))
             if (ui.rootMode && plan != null) {
                 if (plan.needsCarrierPatch) append("\n\nIt also installs the original carrier database fix.")
                 if (plan.needsCapabilityPatch) append("\n\nThis phone hides its 5G bands, so it also installs the 5G band patch for MCC $country.")
@@ -256,13 +257,13 @@ private fun confirmText(action: FiveGFixAction, ui: FiveGFixUiState): String {
             }
         }
         FiveGFixAction.CARRIER_PATCH ->
-            "Installs the original systemless cfg.db fix. Reboot afterwards. You can remove it here."
+            Localize.tr("Installs the original systemless cfg.db fix. Reboot afterwards. You can remove it here.")
         FiveGFixAction.CAPABILITY_PATCH ->
             "Adds MCC $country to the modem's 5G capability profile with a systemless module. Verified on the Pixel 10 Pro XL in Sri Lanka; elsewhere it is a test. Reboot afterwards. You can remove it here."
         FiveGFixAction.BOTH_PATCHES ->
             "Installs the original carrier database fix and the 5G band patch for MCC $country. Reboot afterwards. You can remove them here."
-        FiveGFixAction.REMOVE_CARRIER_PATCH -> "The stock carrier database returns after the next reboot."
-        FiveGFixAction.REMOVE_CAPABILITY_PATCH -> "The stock capability table returns after the next reboot."
-        FiveGFixAction.REBOOT -> "The phone restarts now so the modem loads the patches. Save anything open first."
+        FiveGFixAction.REMOVE_CARRIER_PATCH -> Localize.tr("The stock carrier database returns after the next reboot.")
+        FiveGFixAction.REMOVE_CAPABILITY_PATCH -> Localize.tr("The stock capability table returns after the next reboot.")
+        FiveGFixAction.REBOOT -> Localize.tr("The phone restarts now so the modem loads the patches. Save anything open first.")
     }
 }

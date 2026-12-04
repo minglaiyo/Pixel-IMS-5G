@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import android.app.StatusBarManager
@@ -156,17 +157,17 @@ fun Config(
     val spnLabels = arrayOf(
         "%s".format(carrierName),
         "%s Wi-Fi Calling".format(carrierName),
-        "WLAN Call",
+        Localize.tr("WLAN Call"),
         "%s WLAN Call".format(carrierName),
         "%s Wi-Fi".format(carrierName),
         "WiFi Calling | %s".format(carrierName),
         "%s VoWifi".format(carrierName),
-        "Wi-Fi Calling",
+        Localize.tr("Wi-Fi Calling"),
         "Wi-Fi",
-        "WiFi Calling",
+        Localize.tr("WiFi Calling"),
         "VoWifi",
         "%s WiFi Calling".format(carrierName),
-        "WiFi Call",
+        Localize.tr("WiFi Call"),
     )
 
     val nrLabel = stringResource(R.string.nr_architecture)
@@ -295,7 +296,7 @@ fun Config(
         GroupCard(Modifier.padding(top = 4.dp)) {
             ListRow(
                 bandsLabel,
-                subtitle = "Choose the LTE and 5G bands this SIM may use",
+                subtitle = Localize.tr("Choose the LTE and 5G bands this SIM may use"),
                 onClick = { navController.navigate("bands/$subId") },
                 leading = { IconTile(Icons.Rounded.SignalCellularAlt, IosColors.green) },
             ) { Chevron() }

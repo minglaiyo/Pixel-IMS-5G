@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.ComponentName
 import android.content.Context
@@ -102,13 +103,13 @@ object PrivilegeManager {
 
     private fun rootCapabilityCall(call: (IPrivilegedService) -> String): CapabilityPatchStatus {
         if (activeMode != PrivilegeMode.ROOT || !isRootReady()) {
-            return CapabilityPatchStatus.unavailable("Root mode is required to read the modem's capability table.")
+            return CapabilityPatchStatus.unavailable(Localize.tr("Root mode is required to read the modem's capability table."))
         }
         return runCatching {
             CapabilityPatchStatus.fromJson(call(requireNotNull(rootBridge)))
         }.getOrElse {
             Log.w(TAG, "Capability patch operation failed", it)
-            CapabilityPatchStatus.unavailable(it.message ?: "Root service operation failed.")
+            CapabilityPatchStatus.unavailable(it.message ?: Localize.tr("Root service operation failed."))
         }
     }
 
@@ -125,10 +126,10 @@ object PrivilegeManager {
         if (activeMode != PrivilegeMode.ROOT || !isRootReady()) {
             return org.json.JSONObject()
                 .put("ok", false)
-                .put("message", "Root access is required to read the RIL and modem logs.")
+                .put("message", Localize.tr("Root access is required to read the RIL and modem logs."))
                 .toString()
         }
-        return requireNotNull(rootBridge) { "Root service is not connected" }
+        return requireNotNull(rootBridge) { Localize.tr("Root service is not connected") }
             .captureRadioLogs(output, redact, includeModem, modemSinceMs)
     }
 
@@ -147,7 +148,7 @@ object PrivilegeManager {
             return org.json.JSONObject()
                 .put("ok", false)
                 .put("state", "UNSUPPORTED")
-                .put("message", "Root access is required to control modem logging.")
+                .put("message", Localize.tr("Root access is required to control modem logging."))
                 .toString()
         }
         return block(bridge)
@@ -179,25 +180,25 @@ object PrivilegeManager {
         call: (IPrivilegedService) -> String,
     ): RootVoWifiStatus {
         if (activeMode != PrivilegeMode.ROOT || !isRootReady()) {
-            return RootVoWifiStatus.unavailable(subscriptionId, "Root mode is required.")
+            return RootVoWifiStatus.unavailable(subscriptionId, Localize.tr("Root mode is required."))
         }
         return runCatching {
             RootVoWifiStatus.fromJson(call(requireNotNull(rootBridge)))
         }.getOrElse {
             Log.w(TAG, "Root VoWiFi operation failed", it)
-            RootVoWifiStatus.unavailable(subscriptionId, it.message ?: "Root service operation failed.")
+            RootVoWifiStatus.unavailable(subscriptionId, it.message ?: Localize.tr("Root service operation failed."))
         }
     }
 
     private fun rootRegionalPatchCall(call: (IPrivilegedService) -> String): RegionalModemPatchStatus {
         if (activeMode != PrivilegeMode.ROOT || !isRootReady()) {
-            return RegionalModemPatchStatus.unavailable("Root mode is required.")
+            return RegionalModemPatchStatus.unavailable(Localize.tr("Root mode is required."))
         }
         return runCatching {
             RegionalModemPatchStatus.fromJson(call(requireNotNull(rootBridge)))
         }.getOrElse {
             Log.w(TAG, "Regional modem patch operation failed", it)
-            RegionalModemPatchStatus.unavailable(it.message ?: "Root service operation failed.")
+            RegionalModemPatchStatus.unavailable(it.message ?: Localize.tr("Root service operation failed."))
         }
     }
 
@@ -239,8 +240,8 @@ object PrivilegeManager {
                     Log.w(TAG, "Root shell startup failed", opened.exceptionOrNull())
                     finishRootConnection(
                         ready = false,
-                        error = "Root shell could not start. Enable Superuser for Pixel IMS 5G in your root " +
-                            "manager and retry. " + (opened.exceptionOrNull()?.message ?: "su did not return UID 0"),
+                        error = Localize.tr("Root shell could not start. Enable Superuser for Pixel IMS 5G in your root ") +
+                            Localize.tr("manager and retry. ") + (opened.exceptionOrNull()?.message ?: Localize.tr("su did not return UID 0")),
                     )
                     return@execute
                 }
@@ -263,7 +264,7 @@ object PrivilegeManager {
                 if (ready) {
                     completeRootConnection(context, reapplyPersistedConfig)
                 } else {
-                    finishRootConnection(false, "The root service did not start as UID 0")
+                    finishRootConnection(false, Localize.tr("The root service did not start as UID 0"))
                 }
             }
 
@@ -272,7 +273,7 @@ object PrivilegeManager {
                 rootBridge = null
                 rootConnection = null
                 InterfaceCache.cache.clear()
-                finishRootConnection(false, "Root service disconnected before setup completed")
+                finishRootConnection(false, Localize.tr("Root service disconnected before setup completed"))
             }
 
             override fun onNullBinding(name: ComponentName) {
@@ -280,8 +281,8 @@ object PrivilegeManager {
                 rootConnection = null
                 finishRootConnection(
                     false,
-                    "The root shell was verified, but the root service returned no Binder. Check the root manager " +
-                        "profile and service startup logs.",
+                    Localize.tr("The root shell was verified, but the root service returned no Binder. Check the root manager ") +
+                        Localize.tr("profile and service startup logs."),
                 )
             }
 
@@ -290,7 +291,7 @@ object PrivilegeManager {
                 rootBridge = null
                 rootConnection = null
                 InterfaceCache.cache.clear()
-                finishRootConnection(false, "Root service binding died before setup completed")
+                finishRootConnection(false, Localize.tr("Root service binding died before setup completed"))
             }
         }
         rootConnection = connection
@@ -316,7 +317,7 @@ object PrivilegeManager {
             Thread { runCatching { shell.waitAndClose(2, TimeUnit.SECONDS) } }.start()
             Log.w(TAG, "Unable to bind root service", it)
             rootConnection = null
-            finishRootConnection(false, it.message ?: "Unable to request root access")
+            finishRootConnection(false, it.message ?: Localize.tr("Unable to request root access"))
         }
     }
 
@@ -337,7 +338,7 @@ object PrivilegeManager {
             context.mainExecutor.execute {
                 finishRootConnection(
                     true,
-                    if (reapplied) null else "The saved Root SIM profile could not be fully reapplied",
+                    if (reapplied) null else Localize.tr("The saved Root SIM profile could not be fully reapplied"),
                 )
             }
         }.start()
@@ -357,13 +358,13 @@ object PrivilegeManager {
         rootConnection?.let { runCatching { RootService.unbind(it) } }
         rootConnection = null
         rootBridge = null
-        finishRootConnection(false, "Root service was disconnected")
+        finishRootConnection(false, Localize.tr("Root service was disconnected"))
     }
 
     fun getPrivilegedWifiState(): Int =
         when (activeMode) {
             PrivilegeMode.ROOT ->
-                requireNotNull(rootBridge) { "Root service is not connected" }.wifiEnabledState
+                requireNotNull(rootBridge) { Localize.tr("Root service is not connected") }.wifiEnabledState
             PrivilegeMode.SHIZUKU ->
                 shizukuWifiService().wifiEnabledState
         }
@@ -371,14 +372,14 @@ object PrivilegeManager {
     fun setPrivilegedWifiEnabled(enabled: Boolean): Boolean =
         when (activeMode) {
             PrivilegeMode.ROOT ->
-                requireNotNull(rootBridge) { "Root service is not connected" }.setWifiEnabled(enabled)
+                requireNotNull(rootBridge) { Localize.tr("Root service is not connected") }.setWifiEnabled(enabled)
             PrivilegeMode.SHIZUKU ->
                 shizukuWifiService().setWifiEnabled("com.android.shell", enabled)
         }
 
     private fun shizukuWifiService(): IWifiManager {
         val directBinder = ServiceManager.getService(Context.WIFI_SERVICE)
-            ?: error("Wi-Fi service is unavailable")
+            ?: error(Localize.tr("Wi-Fi service is unavailable"))
         return IWifiManager.Stub.asInterface(ShizukuBinderWrapper(directBinder))
     }
 
@@ -386,7 +387,7 @@ object PrivilegeManager {
         when (activeMode) {
             PrivilegeMode.ROOT ->
                 rootBridge?.getSystemService(name)
-                    ?: error("Root service is not connected")
+                    ?: error(Localize.tr("Root service is not connected"))
             PrivilegeMode.SHIZUKU -> ShizukuBinderWrapper(directBinder)
         }
 }

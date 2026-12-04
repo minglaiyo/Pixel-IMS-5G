@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.ContentValues
 import android.content.Context
@@ -89,7 +90,7 @@ object FieldTestReporter {
     suspend fun capture(
         context: Context,
         subscription: SubscriptionInfo,
-        modeLabel: String = "Standard diagnostic",
+        modeLabel: String = Localize.tr("Standard diagnostic"),
         wifiIsolation: String,
         sampleCount: Int = SAMPLE_COUNT,
         onProgress: (Int, Int) -> Unit,
@@ -195,11 +196,11 @@ object FieldTestReporter {
             val resolver = context.contentResolver
             val createdUri = requireNotNull(
                 resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values),
-            ) { "Android could not create the diagnostic report in Downloads" }
+            ) { Localize.tr("Android could not create the diagnostic report in Downloads") }
             try {
                 resolver.openOutputStream(createdUri, "w")?.bufferedWriter(Charsets.UTF_8)?.use {
                     it.write(safeReport)
-                } ?: error("Android could not open the diagnostic report")
+                } ?: error(Localize.tr("Android could not open the diagnostic report"))
                 values.clear()
                 values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(createdUri, values, null, null)
@@ -223,19 +224,19 @@ object FieldTestReporter {
         }.distinct()
         val summary = listOfNotNull(
             if (sawConnectedNr) "5G connected" else null,
-            if (!sawConnectedNr && sawEndc) "EN-DC advertised; no NR connection" else null,
+            if (!sawConnectedNr && sawEndc) Localize.tr("EN-DC advertised; no NR connection") else null,
             if (!sawConnectedNr && !sawEndc && sawNrAvailableFlag) {
-                "NR availability flag set; EN-DC unavailable"
+                Localize.tr("NR availability flag set; EN-DC unavailable")
             } else {
                 null
             },
-            if (sawCa) "LTE+ observed" else null,
-            if (sawVoWifi) "VoWiFi observed" else null,
+            if (sawCa) Localize.tr("LTE+ observed") else null,
+            if (sawVoWifi) Localize.tr("VoWiFi observed") else null,
             nrFrequencies.takeIf { it.isNotEmpty() }?.joinToString(
                 prefix = "NR ",
                 postfix = " MHz",
             ) { "%.3f".format(Locale.US, it / 1000.0) },
-        ).joinToString().ifBlank { "No 5G, EN-DC, LTE+, or VoWiFi event was observed" }
+        ).joinToString().ifBlank { Localize.tr("No 5G, EN-DC, LTE+, or VoWiFi event was observed") }
         return FieldTestResult(uri, fileName, summary)
     }
 
@@ -334,7 +335,7 @@ object FieldTestReporter {
         val osDistribution = OsDistributionDetector.detect(context)
 
         return buildString {
-            appendLine("Pixel IMS 5G field-test report")
+            appendLine(Localize.tr("Pixel IMS 5G field-test report"))
             appendLine("Created: $created")
             appendLine("App version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
@@ -354,7 +355,7 @@ object FieldTestReporter {
             appendLine("Connectivity isolation: $wifiIsolation")
             appendLine("Test window: $testStart to $testEnd")
             appendLine()
-            appendLine("SIM AND CARRIER (phone number, IMSI and ICCID intentionally excluded)")
+            appendLine(Localize.tr("SIM AND CARRIER (phone number, IMSI and ICCID intentionally excluded)"))
             appendLine("Name: ${subscription.uniqueName}")
             appendLine("Subscription ID: ${subscription.subscriptionId}")
             appendLine("Slot: ${subscription.simSlotIndex}")
@@ -362,7 +363,7 @@ object FieldTestReporter {
             appendLine("Carrier ID: ${subscription.carrierId}")
             appendLine("Country: ${subscription.countryIso}")
             appendLine()
-            appendLine("EVIDENCE PROVENANCE AND QUALITY")
+            appendLine(Localize.tr("EVIDENCE PROVENANCE AND QUALITY"))
             appendLine(
                 "Selected subscription: subId=${subscription.subscriptionId}, slot=${subscription.simSlotIndex}, " +
                     "home-PLMN=${homePlmn.ifBlank { "unknown" }}, " +
@@ -370,23 +371,23 @@ object FieldTestReporter {
             )
             if (homePlmn.isNotBlank() && operationalPlmn.isNotBlank() && homePlmn != operationalPlmn) {
                 appendLine(
-                    "PLMN relationship: the SIM home PLMN differs from the registered network. Serving-cell " +
-                        "validation uses the operational PLMN; this can be legitimate for shared networks, " +
-                        "national roaming, or migrated carrier arrangements.",
+                    Localize.tr("PLMN relationship: the SIM home PLMN differs from the registered network. Serving-cell ") +
+                        Localize.tr("validation uses the operational PLMN; this can be legitimate for shared networks, ") +
+                        Localize.tr("national roaming, or migrated carrier arrangements."),
                 )
             }
             appendLine(
-                "ServiceState, NetworkRegistrationInfo, IMS state, and live callbacks: requested for the " +
-                    "selected subscription.",
+                Localize.tr("ServiceState, NetworkRegistrationInfo, IMS state, and live callbacks: requested for the ") +
+                    Localize.tr("selected subscription."),
             )
             appendLine(
-                "CellInfo: requested through the selected subscription, but Android/Tensor may return stale or " +
-                    "device-wide DSDS cells; every sample below includes consistency checks.",
+                Localize.tr("CellInfo: requested through the selected subscription, but Android/Tensor may return stale or ") +
+                    Localize.tr("device-wide DSDS cells; every sample below includes consistency checks."),
             )
             appendLine(
-                "Root TelephonyRegistry, phone-service, PhysicalChannelConfig, and radio logs: device-global, " +
-                    "may contain both SIMs and historical buffer entries, and are not used alone as proof for " +
-                    "the selected SIM.",
+                Localize.tr("Root TelephonyRegistry, phone-service, PhysicalChannelConfig, and radio logs: device-global, ") +
+                    Localize.tr("may contain both SIMs and historical buffer entries, and are not used alone as proof for ") +
+                    Localize.tr("the selected SIM."),
             )
             appendLine(
                 "CellInfo consistency: missing selected-PLMN serving cells=" +
@@ -419,9 +420,9 @@ object FieldTestReporter {
                 "Band readback: available=${bands.modemReadbackAvailable}; " +
                     "selection-known=${bands.knownSelection}; " +
                     "source=${when {
-                        bands.modemReadbackAvailable -> "live modem"
-                        bands.knownSelection -> "callback-confirmed cache"
-                        else -> "automatic assumed"
+                        bands.modemReadbackAvailable -> Localize.tr("live modem")
+                        bands.knownSelection -> Localize.tr("callback-confirmed cache")
+                        else -> Localize.tr("automatic assumed")
                     }}",
             )
             gates.gates.forEach {
@@ -432,16 +433,16 @@ object FieldTestReporter {
                         "LTE=$lteState, NR=$nrState",
                 )
             }
-            appendLine("Relevant effective CarrierConfig values:")
+            appendLine(Localize.tr("Relevant effective CarrierConfig values:"))
             RELEVANT_CARRIER_CONFIG_KEYS.forEach { key ->
                 appendLine("  $key=${formatConfigValue(runCatching { moder.getValue(key) }.getOrNull())}")
             }
             if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
-                appendLine("Root radio/IMS properties:")
+                appendLine(Localize.tr("Root radio/IMS properties:"))
                 ROOT_DIAGNOSTIC_PROPERTIES.forEach { key ->
                     appendLine("  $key=${PrivilegeManager.getRootSystemProperty(key) ?: "unavailable"}")
                 }
-                appendLine("Regional modem compatibility patch:")
+                appendLine(Localize.tr("Regional modem compatibility patch:"))
                 appendLine(
                     "  device=${regionalPatch?.device}; supported=${regionalPatch?.supported}; " +
                         "Magisk=${regionalPatch?.magiskAvailable}; stock-db=${regionalPatch?.sourceAvailable}",
@@ -455,7 +456,7 @@ object FieldTestReporter {
                         "patched-sha256=${regionalPatch?.patchedSha256?.ifBlank { "not recorded" }}",
                 )
                 appendLine("  status=${regionalPatch?.message}")
-                appendLine("Root VoWiFi state:")
+                appendLine(Localize.tr("Root VoWiFi state:"))
                 appendLine(
                     "  setting=${rootVoWifi?.settingEnabled}; roaming=${rootVoWifi?.roamingEnabled}; " +
                         "mode=${rootVoWifi?.modeLabel}; roaming-mode=${rootVoWifi?.roamingModeLabel}",
@@ -481,19 +482,19 @@ object FieldTestReporter {
             )
             appendLine("Telephony callback registered: $callbackRegistered")
             appendLine(
-                "Serving-registration LTE bands: " +
+                Localize.tr("Serving-registration LTE bands: ") +
                     servingLteBands.joinToString { "B$it" }.ifBlank { "none" },
             )
             appendLine(
-                "Serving-registration NR bands: " +
+                Localize.tr("Serving-registration NR bands: ") +
                     servingNrBands.joinToString { "n$it" }.ifBlank { "none" },
             )
             appendLine(
-                "CellInfo LTE bands exposed: " +
+                Localize.tr("CellInfo LTE bands exposed: ") +
                     cellInfoLteBands.joinToString { "B$it" }.ifBlank { "none" },
             )
             appendLine(
-                "CellInfo NR bands exposed: " +
+                Localize.tr("CellInfo NR bands exposed: ") +
                     cellInfoNrBands.joinToString { "n$it" }.ifBlank { "none" },
             )
             appendLine("NR channels/frequencies observed: ${nrChannels.joinToString().ifBlank { "none" }}")
@@ -501,7 +502,7 @@ object FieldTestReporter {
             appendLine(
                 "CellInfo visibility: empty=$emptyCellSamples/${samples.size}; " +
                     if (emptyCellSamples == samples.size) {
-                        "Android exposed no CellInfo records; serving bands below come from ServiceState."
+                        Localize.tr("Android exposed no CellInfo records; serving bands below come from ServiceState.")
                     } else {
                         "non-empty=${samples.size - emptyCellSamples}/${samples.size}."
                     },
@@ -567,7 +568,7 @@ object FieldTestReporter {
                 }
             }
             appendLine()
-            appendLine("LIVE TELEPHONY CALLBACK TIMELINE")
+            appendLine(Localize.tr("LIVE TELEPHONY CALLBACK TIMELINE"))
             appendLine(callbackTimelineSummary(callbackRegistered, eventLog))
             appendLine()
             appendLine("AUTOMATIC INTERPRETATION")
@@ -584,8 +585,8 @@ object FieldTestReporter {
                     appendLine("Result code: ENDC_ADVERTISED_NO_NR_CONNECTION")
                     appendLine(
                         "The selected LTE registration advertised EN-DC in $endcSamples/${samples.size} samples, " +
-                            "but Android did not confirm an NR connection. No network rejection cause should be " +
-                            "claimed unless a time-matched SCG/RRC rejection appears in the test-window evidence.",
+                            Localize.tr("but Android did not confirm an NR connection. No network rejection cause should be ") +
+                            Localize.tr("claimed unless a time-matched SCG/RRC rejection appears in the test-window evidence."),
                     )
                 }
                 nrAvailableFlagSamples > 0 -> {
@@ -593,17 +594,17 @@ object FieldTestReporter {
                     appendLine(
                         "Android's DataSpecificRegistrationInfo reported isNrAvailable=true in " +
                             "$nrAvailableFlagSamples/${samples.size} samples, but the selected LTE registration " +
-                            "never exposed EN-DC. This flag is not proof of a measurable NR cell, NSA eligibility, " +
-                            "or an attempted SCG addition. No NSA rejection should be claimed because no EN-DC " +
-                            "attachment path was exposed.",
+                            Localize.tr("never exposed EN-DC. This flag is not proof of a measurable NR cell, NSA eligibility, ") +
+                            Localize.tr("or an attempted SCG addition. No NSA rejection should be claimed because no EN-DC ") +
+                            Localize.tr("attachment path was exposed."),
                     )
                 }
                 else -> {
                     appendLine("Result code: LTE_ONLY_NO_NR_ADVERTISEMENT")
                     appendLine(
-                        "No NR eligibility, EN-DC, or connected NR cell was exposed by the selected subscription " +
-                            "during this test. This does not mean 5G is unsupported or unavailable elsewhere; it " +
-                            "only describes this serving LTE anchor and test window.",
+                        Localize.tr("No NR eligibility, EN-DC, or connected NR cell was exposed by the selected subscription ") +
+                            Localize.tr("during this test. This does not mean 5G is unsupported or unavailable elsewhere; it ") +
+                            Localize.tr("only describes this serving LTE anchor and test window."),
                     )
                 }
             }
@@ -620,28 +621,28 @@ object FieldTestReporter {
             appendLine(
                 if (caSamples > 0) {
                     "LTE carrier aggregation was active in $caSamples/${samples.size} samples; LTE+ is valid only " +
-                        "for those samples."
+                        Localize.tr("for those samples.")
                 } else {
-                    "LTE carrier aggregation was not active in the captured samples."
+                    Localize.tr("LTE carrier aggregation was not active in the captured samples.")
                 },
             )
             appendLine(
                 if (voWifiSamples > 0) {
                     "IMS registered through IWLAN in $voWifiSamples/${samples.size} samples; VoWiFi was active."
                 } else {
-                    "No IMS-over-IWLAN registration was captured. IMS registration over LTE does not prove VoWiFi."
+                    Localize.tr("No IMS-over-IWLAN registration was captured. IMS registration over LTE does not prove VoWiFi.")
                 },
             )
             appendLine(
                 when {
                     imsSamples == samples.size ->
-                        "IMS remained registered for every sample."
+                        Localize.tr("IMS remained registered for every sample.")
                     imsSamples == 0 ->
-                        "IMS was unregistered for every sample. CarrierConfig availability flags do not prove " +
-                            "carrier provisioning or successful IMS registration."
+                        Localize.tr("IMS was unregistered for every sample. CarrierConfig availability flags do not prove ") +
+                            Localize.tr("carrier provisioning or successful IMS registration.")
                     else ->
                         "IMS was registered in $imsSamples/${samples.size} samples, indicating intermittent or " +
-                            "transitioning IMS registration during the test."
+                            Localize.tr("transitioning IMS registration during the test.")
                 },
             )
             evidenceWarnings(
@@ -655,9 +656,9 @@ object FieldTestReporter {
             appendLine("ROOT-ONLY TELEPHONY EVIDENCE")
             if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
                 appendLine(
-                    "Scope: DEVICE-GLOBAL. These sources may contain both SIMs. Radio output is a historical " +
-                        "ring buffer; only distinct lines that appeared between the start and end snapshots are " +
-                        "shown as test-window candidates. They are supporting evidence, not selected-SIM proof.",
+                    Localize.tr("Scope: DEVICE-GLOBAL. These sources may contain both SIMs. Radio output is a historical ") +
+                        Localize.tr("ring buffer; only distinct lines that appeared between the start and end snapshots are ") +
+                        Localize.tr("shown as test-window candidates. They are supporting evidence, not selected-SIM proof."),
                 )
                 appendLine("Selected test window: $testStart to $testEnd")
                 listOf("phone", "registry", "radio").forEach { source ->
@@ -665,26 +666,26 @@ object FieldTestReporter {
                     appendLine(
                         evidenceDelta(rootAtStart[source], rootAtEnd[source])
                             .ifBlank {
-                                "No new distinct matching lines were isolated. This is not proof that no event occurred."
+                                Localize.tr("No new distinct matching lines were isolated. This is not proof that no event occurred.")
                             },
                     )
                 }
                 listOf("physical", "carrier", "properties", "overlay").forEach { source ->
                     appendLine("[$source-end-snapshot-device-global]")
-                    appendLine(rootAtEnd[source]?.ifBlank { "No matching lines." } ?: "Unavailable")
+                    appendLine(rootAtEnd[source]?.ifBlank { Localize.tr("No matching lines.") } ?: "Unavailable")
                 }
             } else {
                 appendLine(
-                    "Unavailable in Shizuku mode. ServiceStateTracker/NetworkRegistrationManager live internals " +
-                        "belong to the phone process; root is required for sanitized dumpsys/radio-log evidence.",
+                    Localize.tr("Unavailable in Shizuku mode. ServiceStateTracker/NetworkRegistrationManager live internals ") +
+                        Localize.tr("belong to the phone process; root is required for sanitized dumpsys/radio-log evidence."),
                 )
             }
             appendLine()
             appendLine("LIMITATION")
             appendLine(
-                "This report contains every cell Android exposed during the test, not every transmitter on air. " +
-                    "Tensor modem firmware or network policy may hide rejected or unmeasured cells. A local setting " +
-                    "cannot force a tower to advertise EN-DC or force the network to accept an NSA SCG request.",
+                Localize.tr("This report contains every cell Android exposed during the test, not every transmitter on air. ") +
+                    Localize.tr("Tensor modem firmware or network policy may hide rejected or unmeasured cells. A local setting ") +
+                    Localize.tr("cannot force a tower to advertise EN-DC or force the network to accept an NSA SCG request."),
             )
         }
     }
@@ -724,14 +725,14 @@ object FieldTestReporter {
     internal fun callbackTimelineSummary(callbackRegistered: Boolean, events: List<String>): String =
         when {
             !callbackRegistered -> {
-                val notice = "Telephony callback registration failed. Live callback coverage is unavailable; " +
-                    "the timed polling samples remain the primary evidence."
+                val notice = Localize.tr("Telephony callback registration failed. Live callback coverage is unavailable; ") +
+                    Localize.tr("the timed polling samples remain the primary evidence.")
                 (listOf(notice) + events).joinToString("\n")
             }
             events.isEmpty() ->
-                "No callback events were delivered. Registration succeeded, but Android callbacks report " +
-                    "changes rather than guaranteeing an initial snapshot; the timed polling samples remain " +
-                    "the primary evidence."
+                Localize.tr("No callback events were delivered. Registration succeeded, but Android callbacks report ") +
+                    Localize.tr("changes rather than guaranteeing an initial snapshot; the timed polling samples remain ") +
+                    Localize.tr("the primary evidence.")
             else -> events.joinToString("\n")
         }
 
@@ -742,23 +743,23 @@ object FieldTestReporter {
     ): List<String> = buildList {
         if (missingServingCells) {
             add(
-                "Evidence warning: CellInfo did not expose a registered cell matching the selected " +
-                    "subscription's operational PLMN in some samples. Missing evidence is not proof of " +
-                    "a disagreement; ServiceState/NetworkRegistrationInfo drives the verdict.",
+                Localize.tr("Evidence warning: CellInfo did not expose a registered cell matching the selected ") +
+                    Localize.tr("subscription's operational PLMN in some samples. Missing evidence is not proof of ") +
+                    Localize.tr("a disagreement; ServiceState/NetworkRegistrationInfo drives the verdict."),
             )
         }
         if (conflictingCellInfo) {
             add(
-                "Evidence warning: Android returned conflicting or cross-SIM CellInfo in part of this test. " +
-                    "The selected subscription's ServiceState/NetworkRegistrationInfo drives the verdict; " +
-                    "conflicting CellInfo is retained for debugging, not treated as selected-SIM proof.",
+                Localize.tr("Evidence warning: Android returned conflicting or cross-SIM CellInfo in part of this test. ") +
+                    Localize.tr("The selected subscription's ServiceState/NetworkRegistrationInfo drives the verdict; ") +
+                    Localize.tr("conflicting CellInfo is retained for debugging, not treated as selected-SIM proof."),
             )
         }
         if (unmatchedPhysicalChannels) {
             add(
-                "Evidence warning: The device-global PhysicalChannelConfig entries did not match the " +
-                    "selected SIM's serving cells. These entries may describe another SIM or a different " +
-                    "capture time; they are not selected-SIM proof and do not establish a CellInfo conflict.",
+                Localize.tr("Evidence warning: The device-global PhysicalChannelConfig entries did not match the ") +
+                    Localize.tr("selected SIM's serving cells. These entries may describe another SIM or a different ") +
+                    Localize.tr("capture time; they are not selected-SIM proof and do not establish a CellInfo conflict."),
             )
         }
     }
@@ -838,7 +839,7 @@ object FieldTestReporter {
         is LongArray -> value.joinToString(prefix = "[", postfix = "]")
         is BooleanArray -> value.joinToString(prefix = "[", postfix = "]")
         is Array<*> -> value.joinToString(prefix = "[", postfix = "]")
-        null -> "not exposed"
+        null -> Localize.tr("not exposed")
         else -> value.toString()
     }
 

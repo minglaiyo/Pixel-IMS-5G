@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import org.json.JSONObject
 
@@ -130,20 +131,20 @@ object FiveGFixPlanner {
         val validated = mcc != null && mcc in UeCapabilityMap.VALIDATED_MCCS
         val explanation = when (report) {
             BandReport.OWN_REPORT ->
-                "This phone builds its own 5G capability report, so the tower already sees its 5G bands. The carrier settings and the original carrier-database fix are enough."
+                Localize.tr("This phone builds its own 5G capability report, so the tower already sees its 5G bands. The carrier settings and the original carrier-database fix are enough.")
             BandReport.CARRIER_PROFILE ->
-                "This network has a 5G profile on this phone, so the tower already sees its 5G bands. The carrier settings and the original carrier-database fix are enough."
-            BandReport.FIXED_BY_PATCH -> "The 5G band patch is active: this phone now tells the tower its 5G bands."
-            BandReport.FIX_PENDING_REBOOT -> "The 5G band patch is installed. Reboot so the modem reads it."
+                Localize.tr("This network has a 5G profile on this phone, so the tower already sees its 5G bands. The carrier settings and the original carrier-database fix are enough.")
+            BandReport.FIXED_BY_PATCH -> Localize.tr("The 5G band patch is active: this phone now tells the tower its 5G bands.")
+            BandReport.FIX_PENDING_REBOOT -> Localize.tr("The 5G band patch is installed. Reboot so the modem reads it.")
             BandReport.HIDDEN -> when {
                 capability?.targetProfileAvailable != true ->
-                    "This phone does not tell the tower it has 5G bands on this network, and this firmware has no 5G profile to borrow."
+                    Localize.tr("This phone does not tell the tower it has 5G bands on this network, and this firmware has no 5G profile to borrow.")
                 validated ->
-                    "This phone does not tell the tower it has 5G bands on this network: the network is missing from the modem's capability table. It needs the 5G band patch together with the original fix."
+                    Localize.tr("This phone does not tell the tower it has 5G bands on this network: the network is missing from the modem's capability table. It needs the 5G band patch together with the original fix.")
                 else ->
-                    "This phone does not tell the tower it has 5G bands on this network. The 5G band patch is verified only in Sri Lanka, so for your country it is offered as a manual option."
+                    Localize.tr("This phone does not tell the tower it has 5G bands on this network. The 5G band patch is verified only in Sri Lanka, so for your country it is offered as a manual option.")
             }
-            BandReport.UNKNOWN -> "The modem's capability table could not be checked. Root access is needed to read it."
+            BandReport.UNKNOWN -> Localize.tr("The modem's capability table could not be checked. Root access is needed to read it.")
         }
         return FiveGPlan(
             report = report,

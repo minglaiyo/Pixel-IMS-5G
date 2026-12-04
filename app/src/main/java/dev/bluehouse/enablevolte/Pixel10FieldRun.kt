@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.ContentValues
 import android.content.Context
@@ -109,7 +110,7 @@ object Pixel10FieldRun {
 
         val moder = SubscriptionModer(context, subscription.subscriptionId)
         val rootReady = PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()
-        check(rootReady) { "The Pixel 10 field run needs root (modem logging and radio logs are root-only)." }
+        check(rootReady) { Localize.tr("The Pixel 10 field run needs root (modem logging and radio logs are root-only).") }
 
         var modemWasOn = false
         var modemTouched = false
@@ -117,13 +118,13 @@ object Pixel10FieldRun {
         var isolation: MobileRadioIsolationSession? = null
         try {
             // 1. Fresh modem recording. A restart makes dmd file away anything recorded before.
-            phase("Starting the modem log")
+            phase(Localize.tr("Starting the modem log"))
             val before = runCatching { RadioLogExport.modemLoggingStatus() }.getOrNull()
             modemWasOn = before?.state == RadioLogDigest.ModemLoggingState.RUNNING ||
                 before?.state == RadioLogDigest.ModemLoggingState.STARTING
             var modemStarted = false
             if (before == null || before.state == RadioLogDigest.ModemLoggingState.UNSUPPORTED) {
-                warnings += "This build does not expose modem logging; the run continues without a modem log."
+                warnings += Localize.tr("This build does not expose modem logging; the run continues without a modem log.")
             } else {
                 modemTouched = true
                 if (modemWasOn) RadioLogExport.setModemLogging(false)
@@ -135,13 +136,13 @@ object Pixel10FieldRun {
             val modemSince = System.currentTimeMillis() - 2_000
 
             // 2. Mobile radio only.
-            phase("Turning Wi-Fi off for the test")
+            phase(Localize.tr("Turning Wi-Fi off for the test"))
             val iso = withContext(Dispatchers.IO) { MobileRadioIsolation.begin() }
             isolation = iso.session
             check(iso.active) { iso.message }
 
             // 3. The aggressive test's temporary Android-side 5G gates.
-            phase("Opening the temporary 5G settings")
+            phase(Localize.tr("Opening the temporary 5G settings"))
             withContext(Dispatchers.IO) {
                 if (!moder.getRootForceReport().active) {
                     moder.applyRootForce()
@@ -155,15 +156,15 @@ object Pixel10FieldRun {
                 org.json.JSONObject(PrivilegeManager.cycleAirplaneMode(AIRPLANE_OFF_SECONDS))
             }
             if (!cycle.optBoolean("ok")) warnings += "Airplane cycle: ${cycle.optString("message")}"
-            phase("Waiting for mobile data to come back")
+            phase(Localize.tr("Waiting for mobile data to come back"))
             val dataBack = waitForMobileData(context, subscription.subscriptionId, timeoutMs = 60_000)
-            if (!dataBack) warnings += "Mobile data was not back within 60 s of the airplane cycle."
-            phase(if (dataBack) "Mobile data is back" else "Continuing without confirmed mobile data")
+            if (!dataBack) warnings += Localize.tr("Mobile data was not back within 60 s of the airplane cycle.")
+            phase(if (dataBack) Localize.tr("Mobile data is back") else Localize.tr("Continuing without confirmed mobile data"))
 
             // 5. Five minutes of sampling, with traffic and speed tests alongside.
             val speeds = CopyOnWriteArrayList<SpeedResult>()
             val samplingStart = SystemClock.elapsedRealtime()
-            phase("Sampling signal for 5 minutes with traffic and 3 speed tests")
+            phase(Localize.tr("Sampling signal for 5 minutes with traffic and 3 speed tests"))
             val report = coroutineScope {
                 val traffic = launch(Dispatchers.IO) {
                     var next = 0
@@ -193,7 +194,7 @@ object Pixel10FieldRun {
                     FieldTestReporter.capture(
                         context = context,
                         subscription = subscription,
-                        modeLabel = "Pixel 10 5G field run; aggressive gates, airplane re-attach, traffic and speed tests",
+                        modeLabel = Localize.tr("Pixel 10 5G field run; aggressive gates, airplane re-attach, traffic and speed tests"),
                         wifiIsolation = iso.message,
                         sampleCount = SAMPLE_COUNT,
                     ) { done, total ->
@@ -207,29 +208,29 @@ object Pixel10FieldRun {
 
             // 6. Stopping the logger is what makes dmd write the file.
             if (modemStarted) {
-                phase("Stopping the modem log so it writes the file")
+                phase(Localize.tr("Stopping the modem log so it writes the file"))
                 RadioLogExport.setModemLogging(false)
                 val finished = waitForFinishedModemLog(modemSince, timeoutMs = 45_000)
                 if (finished == null) {
-                    warnings += "The modem log file did not appear within 45 s; the bundle may lack it."
+                    warnings += Localize.tr("The modem log file did not appear within 45 s; the bundle may lack it.")
                 } else {
                     phase("Modem log written: ${finished.latestBytes / 1024} KiB")
                 }
             }
 
             // 7. Radio logs (text redacted) plus this run's modem files.
-            phase("Collecting radio logs")
+            phase(Localize.tr("Collecting radio logs"))
             val tempZip = File(context.cacheDir, "p10-run-radio.zip")
             val radio = runCatching {
                 RadioLogExport.captureToFile(tempZip, redact = true, includeModem = modemStarted, modemSinceMs = modemSince)
             }.onFailure { warnings += "Radio log capture failed: ${it.message}" }.getOrNull()
             val modemBytes = radio?.optLong("modemBytes") ?: 0L
             if (modemStarted && radio != null && modemBytes == 0L) {
-                warnings += "No modem log bytes were collected for this run."
+                warnings += Localize.tr("No modem log bytes were collected for this run.")
             }
 
             // 8. One bundle in Downloads.
-            phase("Saving the bundle")
+            phase(Localize.tr("Saving the bundle"))
             val summary = buildSummary(report.summary, speeds, modemBytes)
             val runText = buildRunText(context, subscription, wallStart, timeline, speeds, warnings, summary, radio)
             val bundle = withContext(Dispatchers.IO) {
@@ -240,12 +241,12 @@ object Pixel10FieldRun {
             return RunResult(bundle.first, bundle.second, summary, speeds.toList(), modemBytes, warnings.toList())
         } finally {
             withContext(NonCancellable) {
-                onProgress(Progress("Restoring settings", elapsed()))
+                onProgress(Progress(Localize.tr("Restoring settings"), elapsed()))
                 if (restoreRootForce) {
                     val ok = withContext(Dispatchers.IO) { runCatching { moder.restoreRootForce() }.getOrDefault(false) }
-                    if (!ok) warnings += "The temporary 5G settings were not fully restored."
+                    if (!ok) warnings += Localize.tr("The temporary 5G settings were not fully restored.")
                 }
-                if (isolation?.restore() == false) warnings += "Wi-Fi could not be restored; turn it back on by hand."
+                if (isolation?.restore() == false) warnings += Localize.tr("Wi-Fi could not be restored; turn it back on by hand.")
                 // Modem logging back to how it was before the run.
                 if (modemTouched) {
                     runCatching {
@@ -454,15 +455,15 @@ object Pixel10FieldRun {
         val down = ok.mapNotNull { it.downMbps }
         val up = ok.mapNotNull { it.upMbps }
         val speedText = if (down.isEmpty()) {
-            "no speed test completed"
+            Localize.tr("no speed test completed")
         } else {
             "best down ${mbps(down.max())}, best up ${mbps(up.maxOrNull())}"
         }
-        val nrDuringTests = speeds.any { "NR bands" in it.radioBefore || "NR bands" in it.radioAfter }
+        val nrDuringTests = speeds.any { Localize.tr("NR bands") in it.radioBefore || Localize.tr("NR bands") in it.radioAfter }
         return listOf(
             reportSummary,
             speedText,
-            if (nrDuringTests) "NR band seen during a speed test" else "no NR band seen during speed tests",
+            if (nrDuringTests) Localize.tr("NR band seen during a speed test") else Localize.tr("no NR band seen during speed tests"),
             "modem log ${modemBytes / 1024} KiB",
         ).joinToString("; ")
     }
@@ -478,7 +479,7 @@ object Pixel10FieldRun {
         radio: org.json.JSONObject?,
     ): String = buildString {
         val full = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US)
-        appendLine("Pixel IMS 5G - Pixel 10 5G field run")
+        appendLine(Localize.tr("Pixel IMS 5G - Pixel 10 5G field run"))
         appendLine("Started: ${full.format(Date(wallStart))}")
         appendLine("Finished: ${full.format(Date())}")
         appendLine("App: ${runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()}")
@@ -491,7 +492,7 @@ object Pixel10FieldRun {
         appendLine("SUMMARY")
         appendLine(summary)
         appendLine()
-        appendLine("SPEED TESTS (Cloudflare, mobile network only)")
+        appendLine(Localize.tr("SPEED TESTS (Cloudflare, mobile network only)"))
         if (speeds.isEmpty()) appendLine("  none ran")
         speeds.forEach {
             appendLine("  ${it.label} at ${it.startedAt} (+${it.secondsIntoSampling}s into sampling)")
@@ -545,10 +546,10 @@ object Pixel10FieldRun {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
-            "Android could not create the field-run bundle in Downloads"
+            Localize.tr("Android could not create the field-run bundle in Downloads")
         }
         try {
-            val out = requireNotNull(resolver.openOutputStream(uri, "w")) { "Android could not open the bundle" }
+            val out = requireNotNull(resolver.openOutputStream(uri, "w")) { Localize.tr("Android could not open the bundle") }
             ZipOutputStream(out.buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry("run-summary.txt"))
                 zip.write(runText.toByteArray())

@@ -54,7 +54,7 @@ jobs:
       - name: Verify signing identity
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee signing-report.txt
-          grep --fixed-strings --quiet "B6C7933251F89D251DE13552F3B152B172582387F235BD8307B338A4E42E1E" signing-report.txt
+          grep --fixed-strings --quiet "b6c7933251f89d251de13552f3b152b172582387f235bd8307b338a423e42e1e" signing-report.txt
 
       - name: Prepare release asset
         run: cp app/build/outputs/apk/release/app-release.apk "Pixel-IMS-5G-${GITHUB_REF_NAME:-manual}.apk"

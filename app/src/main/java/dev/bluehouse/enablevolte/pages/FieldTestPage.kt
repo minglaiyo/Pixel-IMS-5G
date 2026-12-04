@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.Intent
 import android.telephony.SubscriptionInfo
@@ -105,7 +106,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
             selectedSubId = subscriptions.firstOrNull()?.subscriptionId ?: -1
         }
     }
-    // Subscriptions arrive after the first frame, so a saved -1 must not pin the page to "no SIM".
+    // Subscriptions arrive after the first frame, so a saved -1 must not pin the page to Localize.tr("no SIM").
     val selectedSubscription = subscriptions.firstOrNull { it.subscriptionId == selectedSubId } ?: subscriptions.firstOrNull()
     // Not saveable: the test's coroutine does not survive the page being recreated, and a
     // restored "running" flag would leave both start buttons disabled with nothing running.
@@ -162,7 +163,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                             val applied = moder.applyShizukuRegionalCompatibility()
                             restoreShizukuSnapshot = true
                             restoreShizukuBands = applied.limitations.none {
-                                it.startsWith("Automatic bands unchanged")
+                                it.startsWith(Localize.tr("Automatic bands unchanged"))
                             }
                             if (!applied.applied && applied.failedGates.isNotEmpty()) {
                                 error = context.getString(
@@ -184,9 +185,9 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                     context = context,
                     subscription = subscription,
                     modeLabel = if (aggressive) {
-                        "Aggressive 5G test; temporary Android-side gates plus opt-in traffic"
+                        Localize.tr("Aggressive 5G test; temporary Android-side gates plus opt-in traffic")
                     } else {
-                        "Standard diagnostic; radio policy unchanged; Wi-Fi temporarily disabled"
+                        Localize.tr("Standard diagnostic; radio policy unchanged; Wi-Fi temporarily disabled")
                     },
                     wifiIsolation = isolation.message,
                 ) { completed, _ ->
@@ -262,8 +263,8 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
         )
 
         HeroCard(
-            title = "Test this SIM",
-            eyebrow = "Timed diagnostic report",
+            title = Localize.tr("Test this SIM"),
+            eyebrow = Localize.tr("Timed diagnostic report"),
             body = stringResource(R.string.premium_field_description) + " " + stringResource(R.string.field_test_privacy),
         ) {
             if (runningMode != null) {
@@ -290,7 +291,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                         text = if (runningMode == "standard") {
                             stringResource(R.string.field_test_progress, progress, FieldTestReporter.SAMPLE_COUNT)
                         } else {
-                            "Start test"
+                            Localize.tr("Start test")
                         },
                         onClick = { start(aggressive = false) },
                         enabled = selectedSubscription != null && runningMode == null,
@@ -304,7 +305,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                 }
             }
             Text(
-                "Aggressive opens every supported LTE/NR gate for two minutes with small data checks, then restores your settings. You are asked first.",
+                Localize.tr("Aggressive opens every supported LTE/NR gate for two minutes with small data checks, then restores your settings. You are asked first."),
                 fontSize = 10.5.sp,
                 lineHeight = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -323,7 +324,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
         status?.let { NoteBox(it, StatusTone.ACCENT) }
         error?.let { NoteBox(it, StatusTone.DANGER) }
         result?.let { report ->
-            GroupLabel("Last report")
+            GroupLabel(Localize.tr("Last report"))
             GroupCard {
                 ListRow(report.fileName, subtitle = report.summary) {
                     StatusPill(stringResource(R.string.field_test_complete), StatusTone.SUCCESS)

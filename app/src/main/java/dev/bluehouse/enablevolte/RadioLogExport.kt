@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.ContentValues
 import android.content.Context
@@ -83,7 +84,7 @@ object RadioLogExport {
                     android.os.ParcelFileDescriptor.MODE_WRITE_ONLY,
             )
             val json = JSONObject(descriptor.use { PrivilegeManager.captureRadioLogs(it, redact, includeModem, modemSinceMs) })
-            check(json.optBoolean("ok")) { json.optString("message").ifBlank { "Radio log capture failed." } }
+            check(json.optBoolean("ok")) { json.optString("message").ifBlank { Localize.tr("Radio log capture failed.") } }
             json
         }
 
@@ -98,16 +99,16 @@ object RadioLogExport {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
-            "Android could not create the log archive in Downloads"
+            Localize.tr("Android could not create the log archive in Downloads")
         }
         try {
             val descriptor = requireNotNull(resolver.openFileDescriptor(uri, "w")) {
-                "Android could not open the log archive"
+                Localize.tr("Android could not open the log archive")
             }
             // Binder hands the root service its own copy of the descriptor, which it closes
             // after writing; this process closes its copy here.
             val json = JSONObject(descriptor.use { PrivilegeManager.captureRadioLogs(it, redact, includeModem) })
-            check(json.optBoolean("ok")) { json.optString("message").ifBlank { "Radio log capture failed." } }
+            check(json.optBoolean("ok")) { json.optString("message").ifBlank { Localize.tr("Radio log capture failed.") } }
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

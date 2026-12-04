@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 /**
  * Pure helpers for the Field Test radio log capture.
@@ -133,10 +134,10 @@ object RadioLogDigest {
 
     /** Where a capability log was written relative to the last boot. */
     fun bootRelation(writtenAtMs: Long, bootAtMs: Long): String = when {
-        bootAtMs <= 0 -> "boot time unknown"
-        writtenAtMs < bootAtMs - BOOT_WINDOW_MS -> "before last boot"
-        writtenAtMs <= bootAtMs + BOOT_WINDOW_MS -> "at last boot"
-        else -> "since last boot"
+        bootAtMs <= 0 -> Localize.tr("boot time unknown")
+        writtenAtMs < bootAtMs - BOOT_WINDOW_MS -> Localize.tr("before last boot")
+        writtenAtMs <= bootAtMs + BOOT_WINDOW_MS -> Localize.tr("at last boot")
+        else -> Localize.tr("since last boot")
     }
 
     private const val BOOT_WINDOW_MS = 15 * 60 * 1000L
@@ -171,7 +172,7 @@ object RadioLogDigest {
     ) {
         fun describe(): String =
             if (combos == 0) {
-                "feature/bandwidth table only, no band combinations"
+                Localize.tr("feature/bandwidth table only, no band combinations")
             } else {
                 "$combos combinations, $endc EN-DC; LTE ${lteBands.joinToString(",") { "B$it" }}; " +
                     "NR ${nrBands.joinToString(",") { "n$it" }}; e.g. ${samples.joinToString("  ")}"
@@ -212,7 +213,7 @@ object RadioLogDigest {
             var v = 0L
             var shift = 0
             while (true) {
-                require(i < b.size && shift < 64) { "truncated varint" }
+                require(i < b.size && shift < 64) { Localize.tr("truncated varint") }
                 val x = b[i++].toInt() and 0xFF
                 v = v or ((x and 0x7F).toLong() shl shift)
                 if (x < 0x80) return v
@@ -228,12 +229,12 @@ object RadioLogDigest {
             val tag = r.varint()
             val field = (tag ushr 3).toInt()
             val wire = (tag and 7).toInt()
-            require(field > 0) { "zero field" }
+            require(field > 0) { Localize.tr("zero field") }
             when (wire) {
                 0 -> visit(field, wire, r.varint(), null)
                 2 -> {
                     val n = r.varint().toInt()
-                    require(n >= 0 && r.i + n <= bytes.size) { "truncated field" }
+                    require(n >= 0 && r.i + n <= bytes.size) { Localize.tr("truncated field") }
                     visit(field, wire, 0, bytes.copyOfRange(r.i, r.i + n))
                     r.i += n
                 }

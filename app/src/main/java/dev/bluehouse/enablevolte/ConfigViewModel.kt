@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import android.os.Build.VERSION
@@ -144,7 +145,7 @@ class ConfigViewModel(
             val outcome = applyAndConfirm(
                 requested = requested,
                 // setRadioMode reports its own refusal, which is not visible in the read-back.
-                write = { check(moder.setRadioMode(requested)) { "The radio rejected this profile." } },
+                write = { check(moder.setRadioMode(requested)) { Localize.tr("The radio rejected this profile.") } },
                 readBack = { moder.radioModeIndex },
             )
             _state.value = _state.value.copy(radioMode = _state.value.radioMode.reduce(outcome))

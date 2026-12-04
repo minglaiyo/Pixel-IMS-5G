@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import java.io.ByteArrayOutputStream
 
@@ -32,7 +33,7 @@ object UeCapabilityMap {
             require(key == 0x0AL) { "Unexpected top-level field ${key ushr 3} wire ${key and 7}" }
             val (length, start) = varint(bytes, afterKey)
             val end = start + length.toInt()
-            require(length >= 0 && end <= bytes.size) { "Truncated entry" }
+            require(length >= 0 && end <= bytes.size) { Localize.tr("Truncated entry") }
             val plmns = mutableListOf<Long>()
             var id: Long? = null
             var name: String? = null
@@ -44,15 +45,15 @@ object UeCapabilityMap {
                     0x10L -> varint(bytes, afterK).also { id = it.first; j = it.second }
                     0x1AL -> {
                         val (n, s) = varint(bytes, afterK)
-                        require(s + n.toInt() <= end) { "Truncated name" }
+                        require(s + n.toInt() <= end) { Localize.tr("Truncated name") }
                         name = String(bytes, s, n.toInt(), Charsets.UTF_8)
                         j = s + n.toInt()
                     }
                     else -> throw IllegalArgumentException("Unexpected entry field ${k ushr 3}")
                 }
             }
-            require(j == end) { "Entry overran its length" }
-            out += Entry(plmns, requireNotNull(id) { "Entry without id" }, requireNotNull(name) { "Entry without name" })
+            require(j == end) { Localize.tr("Entry overran its length") }
+            out += Entry(plmns, requireNotNull(id) { Localize.tr("Entry without id") }, requireNotNull(name) { Localize.tr("Entry without name") })
             i = end
         }
         return out
@@ -117,16 +118,16 @@ object UeCapabilityMap {
      */
     fun withCountries(original: ByteArray, mccs: Collection<String>, profile: String = TARGET_PROFILE): ByteArray {
         val entries = parse(original)
-        check(encode(entries).contentEquals(original)) { "The capability table did not re-encode identically; it was left unchanged." }
+        check(encode(entries).contentEquals(original)) { Localize.tr("The capability table did not re-encode identically; it was left unchanged.") }
         val index = entries.indexOfFirst { it.name == profile }
         check(index >= 0) { "This firmware has no $profile capability profile." }
         val additions = mccs.distinct().map { encodePlmn(it, null) }
             .filter { wildcard -> entries.none { e -> e.plmns.any { it == wildcard } } }
-        check(additions.isNotEmpty()) { "These networks are already listed in the capability table." }
+        check(additions.isNotEmpty()) { Localize.tr("These networks are already listed in the capability table.") }
         val updated = entries.toMutableList()
         updated[index] = entries[index].copy(plmns = entries[index].plmns + additions)
         val bytes = encode(updated)
-        check(parse(bytes)[index].plmns.takeLast(additions.size) == additions) { "The patched table did not verify." }
+        check(parse(bytes)[index].plmns.takeLast(additions.size) == additions) { Localize.tr("The patched table did not verify.") }
         return bytes
     }
 
@@ -135,7 +136,7 @@ object UeCapabilityMap {
         var shift = 0
         var i = start
         while (true) {
-            require(i < bytes.size && shift < 64) { "Truncated varint" }
+            require(i < bytes.size && shift < 64) { Localize.tr("Truncated varint") }
             val b = bytes[i++].toInt() and 0xFF
             result = result or ((b and 0x7F).toLong() shl shift)
             if (b and 0x80 == 0) return result to i

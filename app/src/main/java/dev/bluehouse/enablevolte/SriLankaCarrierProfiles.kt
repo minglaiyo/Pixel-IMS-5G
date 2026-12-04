@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 data class SriLankaCarrierProfile(
     val operatorNumeric: String,
@@ -17,7 +18,7 @@ object SriLankaCarrierProfiles {
             "SLT-MOBITEL",
             countryLteBands,
             listOf(78),
-            "VoWiFi still requires SLT-MOBITEL provisioning for this SIM and device.",
+            Localize.tr("VoWiFi still requires SLT-MOBITEL provisioning for this SIM and device."),
         ),
         "41302" to SriLankaCarrierProfile(
             "41302",
@@ -31,14 +32,14 @@ object SriLankaCarrierProfiles {
             "Airtel Lanka SIM",
             countryLteBands,
             emptyList(),
-            "No public carrier profile is assumed. Confirm IMS and 5G provisioning with Dialog/Airtel support.",
+            Localize.tr("No public carrier profile is assumed. Confirm IMS and 5G provisioning with Dialog/Airtel support."),
         ),
         "41308" to SriLankaCarrierProfile(
             "41308",
             "Hutch",
             countryLteBands,
             emptyList(),
-            "No public VoWiFi or 5G entitlement is assumed; confirm provisioning with Hutch.",
+            Localize.tr("No public VoWiFi or 5G entitlement is assumed; confirm provisioning with Hutch."),
         ),
     )
 

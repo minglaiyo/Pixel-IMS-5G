@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import java.util.Locale
 import kotlin.math.log10
@@ -44,7 +45,7 @@ object RadioMath {
 
     /**
      * Approximate distance to the serving cell from timing advance. Zero or out-of-range
-     * values mean "not measured" (idle, or a neighbour cell) and give null.
+     * values mean Localize.tr("not measured") (idle, or a neighbour cell) and give null.
      */
     fun distanceMetres(
         type: String,

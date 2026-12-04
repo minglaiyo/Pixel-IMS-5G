@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -86,7 +87,7 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                 it.cells.firstOrNull { cell -> cell.registered }?.dbm?.let { dbm ->
                     history = (history + dbm).takeLast(40)
                 }
-            }.onFailure { error = it.message ?: "Telephony data is unavailable" }
+            }.onFailure { error = it.message ?: Localize.tr("Telephony data is unavailable") }
             delay(2_500)
         }
     }
@@ -198,14 +199,14 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                             Text("#${index + 1}")
                         }
                         KeyValue("MCC-MNC", cell.operator.ifBlank { "—" })
-                        KeyValue("Channel / PCI", "${cell.channel} / ${cell.pci}")
-                        KeyValue("TAC / Cell ID", "${cell.tac} / ${cell.cellId}")
+                        KeyValue(Localize.tr("Channel / PCI"), "${cell.channel} / ${cell.pci}")
+                        KeyValue(Localize.tr("TAC / Cell ID"), "${cell.tac} / ${cell.cellId}")
                         KeyValue(
                             "Signal",
                             "${cell.dbm} dBm · RSRP ${cell.rsrp ?: "—"} · RSRQ ${cell.rsrq ?: "—"} · SINR ${cell.sinr ?: "—"}",
                         )
                         KeyValue(
-                            "Radio detail",
+                            Localize.tr("Radio detail"),
                             "level ${cell.level}/4 · RSSI ${cell.rssi ?: "—"} · CQI ${cell.cqi ?: "—"} · " +
                                 "TA ${cell.timingAdvance ?: "—"} · BW " +
                                 (cell.bandwidthKhz?.let { "${it / 1000f} MHz" } ?: "hidden"),
@@ -220,10 +221,10 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
             Panel(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${carrier.name} (${carrier.operatorNumeric})", style = MaterialTheme.typography.titleMedium)
-                    KeyValue("Sri Lanka LTE", carrier.lteBands.joinToString { "B$it" })
+                    KeyValue(Localize.tr("Sri Lanka LTE"), carrier.lteBands.joinToString { "B$it" })
                     KeyValue(
-                        "Commercial 5G profile",
-                        carrier.nrBands.joinToString { "n$it" }.ifBlank { "not assumed" },
+                        Localize.tr("Commercial 5G profile"),
+                        carrier.nrBands.joinToString { "n$it" }.ifBlank { Localize.tr("not assumed") },
                     )
                     Text(carrier.wifiCallingNote, style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -317,8 +318,8 @@ private fun SignalChart(values: List<Int>) {
 private fun wifiSummary(context: Context): String {
     val manager = context.getSystemService(ConnectivityManager::class.java)
     val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return "Disconnected"
-    if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "Not active"
+    if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return Localize.tr("Not active")
     val info = capabilities.transportInfo as? WifiInfo
     val frequency = info?.frequency?.takeIf { it > 0 }
-    return if (frequency != null) "$frequency MHz (Wi-Fi)" else "Connected (frequency hidden)"
+    return if (frequency != null) "$frequency MHz (Wi-Fi)" else Localize.tr("Connected (frequency hidden)")
 }

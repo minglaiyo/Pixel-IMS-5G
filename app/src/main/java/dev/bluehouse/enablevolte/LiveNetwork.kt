@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 /** A current physical carrier, retaining the logical phone/slot it came from. */
 data class LivePhysicalChannel(
@@ -46,12 +47,12 @@ fun liveCarrierName(name: String, numeric: String, fallback: String): String {
         "41302" -> "Dialog"
         "41305" -> "Airtel Lanka"
         "41308" -> "Hutch"
-        else -> fallback.takeIf { it.isNotBlank() && !it.contains('{') } ?: "Mobile network"
+        else -> fallback.takeIf { it.isNotBlank() && !it.contains('{') } ?: Localize.tr("Mobile network")
     }
 }
 
 fun radioReading(value: Int?, unit: String = ""): String =
-    if (value == null || value == Int.MAX_VALUE || value == Int.MIN_VALUE) "Not reported"
+    if (value == null || value == Int.MAX_VALUE || value == Int.MIN_VALUE) Localize.tr("Not reported")
     else (value.toString().replace('-', '−') + if (unit.isBlank()) "" else " $unit")
 
 data class LiveCarrier(
@@ -72,9 +73,9 @@ data class LiveConnection(
     val caBandwidth: LiveCaBandwidth get() {
         val lte = carriers.filter { it.rat == "LTE" && (it.physical != null || it.cell != null) }
         return LiveCaBandwidth(lte.map { it.bandwidthKhz?.takeIf { width -> width > 0 && width != Int.MAX_VALUE } },
-            if (lte.any { it.physical != null }) "Physical channel report" else "Serving-cell report")
+            if (lte.any { it.physical != null }) Localize.tr("Physical channel report") else Localize.tr("Serving-cell report"))
     }
-    val bandCombination: String get() = carriers.filter { it.rat == "LTE" && it.band != "Not reported" }.joinToString(" + ") { it.band }
+    val bandCombination: String get() = carriers.filter { it.rat == "LTE" && it.band != Localize.tr("Not reported") }.joinToString(" + ") { it.band }
     val serving: SubscriptionModer.CellSnapshot? get() = carriers.firstOrNull { it.rat == "NR" && it.cell != null }?.cell
         ?: carriers.firstOrNull { it.rat == "LTE" && it.cell != null }?.cell
     val anchor: SubscriptionModer.CellSnapshot? get() = carriers.firstOrNull { it.role == "4G anchor" }?.cell
@@ -110,8 +111,8 @@ fun resolveLiveConnection(
     fun role(rat: String, primary: Boolean): String = when {
         rat == "NR" -> "5G carrier"
         primary && nsa -> "4G anchor"
-        primary -> "Main 4G carrier"
-        else -> "Extra 4G carrier"
+        primary -> Localize.tr("Main 4G carrier")
+        else -> Localize.tr("Extra 4G carrier")
     }
     activePhysical.sortedWith(compareBy<LivePhysicalChannel> { it.rat == "NR" }.thenBy { it.status }).forEach { p ->
         // Secondary CellInfo frequently omits MCC/MNC. A current, slot-scoped
@@ -124,7 +125,7 @@ fun resolveLiveConnection(
         }
         val c = candidates.firstOrNull { it.operator.filter(Char::isDigit) == digits }
             ?: candidates.singleOrNull()
-        val band = p.band?.let { if (p.rat == "NR") "n$it" else "B$it" } ?: c?.band ?: "Not reported"
+        val band = p.band?.let { if (p.rat == "NR") "n$it" else "B$it" } ?: c?.band ?: Localize.tr("Not reported")
         result += LiveCarrier(role(p.rat, p.status == 1), p.rat, band, c, p)
     }
     registered.sortedWith(compareBy<SubscriptionModer.CellSnapshot> { it.type == "NR" }.thenBy { it.connectionStatus != 1 }).forEach { c ->
@@ -135,11 +136,11 @@ fun resolveLiveConnection(
         if (activePhysical.any { it.rat == c.type }) return@forEach
         if (result.none { it.rat == c.type && it.channel == c.channel && it.pci == c.pci }) {
             val primary = c.connectionStatus == 1 || (c.connectionStatus != 2 && result.none { it.rat == c.type })
-            result += LiveCarrier(role(c.type, primary), c.type, c.band.takeIf { it != "—" && it.isNotBlank() } ?: "Not reported", c, null)
+            result += LiveCarrier(role(c.type, primary), c.type, c.band.takeIf { it != "—" && it.isNotBlank() } ?: Localize.tr("Not reported"), c, null)
         }
     }
-    if (nr && result.none { it.rat == "NR" }) result += LiveCarrier("5G carrier", "NR", "Not reported", null, null)
-    if (nsa && result.none { it.rat == "LTE" }) result.add(0, LiveCarrier("4G anchor", "LTE", "Not reported", null, null))
+    if (nr && result.none { it.rat == "NR" }) result += LiveCarrier("5G carrier", "NR", Localize.tr("Not reported"), null, null)
+    if (nsa && result.none { it.rat == "LTE" }) result.add(0, LiveCarrier("4G anchor", "LTE", Localize.tr("Not reported"), null, null))
     val lteCount = result.count { it.rat == "LTE" }
     val ca = dataRat != "NR" && (usingCa || dataRat == "LTE_CA" || lteCount > 1)
     val title = when {
@@ -148,16 +149,16 @@ fun resolveLiveConnection(
         ca && lteCount > 1 -> "4G+ connected"
         ca -> "4G+ reported"
         dataRat in setOf("LTE", "LTE_CA") -> "4G connected"
-        dataRat == "Unknown" -> "Waiting for network"
+        dataRat == "Unknown" -> Localize.tr("Waiting for network")
         else -> "$dataRat connection"
     }
     val connectionExplanation = when {
         nsa -> "5G works alongside a 4G anchor. Both radio links support your connection."
-        nr -> "Connected to standalone 5G. A 4G anchor is not required."
-        ca && lteCount > 1 -> "Multiple 4G carriers work together for more capacity."
-        ca -> "Android reports carrier aggregation; current component details are incomplete."
-        dataRat == "LTE" -> "Your mobile connection is using 4G LTE."
-        else -> "Waiting for the phone to report its current radio connection."
+        nr -> Localize.tr("Connected to standalone 5G. A 4G anchor is not required.")
+        ca && lteCount > 1 -> Localize.tr("Multiple 4G carriers work together for more capacity.")
+        ca -> Localize.tr("Android reports carrier aggregation; current component details are incomplete.")
+        dataRat == "LTE" -> Localize.tr("Your mobile connection is using 4G LTE.")
+        else -> Localize.tr("Waiting for the phone to report its current radio connection.")
     }
     val explanation = connectionExplanation + when {
         nr -> ""
@@ -167,10 +168,10 @@ fun resolveLiveConnection(
         else -> ""
     }
     val note = when {
-        usingCa && lteCount < 2 -> "Carrier aggregation is active, but Android is not reporting the extra carrier details."
-        activePhysical.isNotEmpty() -> "Carrier roles include current physical channels for this SIM slot."
-        result.isNotEmpty() -> "Carrier roles come from this SIM's serving-cell reports. Hidden extra carriers cannot be listed."
-        else -> "Android has not reported a serving cell for this SIM. Nearby cells are shown separately."
+        usingCa && lteCount < 2 -> Localize.tr("Carrier aggregation is active, but Android is not reporting the extra carrier details.")
+        activePhysical.isNotEmpty() -> Localize.tr("Carrier roles include current physical channels for this SIM slot.")
+        result.isNotEmpty() -> Localize.tr("Carrier roles come from this SIM's serving-cell reports. Hidden extra carriers cannot be listed.")
+        else -> Localize.tr("Android has not reported a serving cell for this SIM. Nearby cells are shown separately.")
     }
     return LiveConnection(title, explanation, when {
         nr -> "5G connected"

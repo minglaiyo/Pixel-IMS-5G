@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.ContentValues
 import android.content.Context
@@ -49,7 +50,7 @@ fun SupportSections() {
     val context = LocalContext.current
     var saved by rememberSaveable { mutableStateOf<String?>(null) }
 
-    GroupLabel("Special thanks")
+    GroupLabel(Localize.tr("Special thanks"))
     GroupCard {
         ListRow(
             "Sanjana Perera",
@@ -66,24 +67,24 @@ fun SupportSections() {
         ) { Chevron() }
     }
 
-    GroupLabel("Fund this project")
+    GroupLabel(Localize.tr("Fund this project"))
     ContentCard {
-        Text("Built by one person, for all of us", style = IosType.Headline)
+        Text(Localize.tr("Built by one person, for all of us"), style = IosType.Headline)
         Text(
-            "Pixel IMS 5G is free and always will be. It started as a way to get VoLTE and 5G working on Pixels " +
+            Localize.tr("Pixel IMS 5G is free and always will be. It started as a way to get VoLTE and 5G working on Pixels ") +
                 "in Sri Lanka, and it grew because of you: every bug report, every tester, every \"it works now!\" message.",
             style = IosType.Subhead,
             color = IosColors.secondaryLabel,
         )
         Text(
-            "Behind each fix are late nights, borrowed phones and long walks to the nearest 5G tower to test one more time. " +
-                "If this app gave you back calls, LTE+ or 5G, your support, big or small, tells me it was worth it, " +
-                "and it lets me keep going.",
+            Localize.tr("Behind each fix are late nights, borrowed phones and long walks to the nearest 5G tower to test one more time. ") +
+                Localize.tr("If this app gave you back calls, LTE+ or 5G, your support, big or small, tells me it was worth it, ") +
+                Localize.tr("and it lets me keep going."),
             style = IosType.Subhead,
             color = IosColors.secondaryLabel,
         )
         NoteBox(
-            "Current goal: a better development setup, so new fixes, new Pixels and new features reach you faster.",
+            Localize.tr("Current goal: a better development setup, so new fixes, new Pixels and new features reach you faster."),
             StatusTone.ACCENT,
         )
         Text(
@@ -93,13 +94,13 @@ fun SupportSections() {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Image(
                 painterResource(R.drawable.fund_lankaqr),
-                contentDescription = "LankaQR code for contributions",
+                contentDescription = Localize.tr("LankaQR code for contributions"),
                 modifier = Modifier.padding(top = 6.dp).size(240.dp).clip(RoundedCornerShape(16.dp)).background(Color.White),
             )
-            Text("Scan with any LankaQR banking app", style = IosType.Footnote, color = IosColors.secondaryLabel)
+            Text(Localize.tr("Scan with any LankaQR banking app"), style = IosType.Footnote, color = IosColors.secondaryLabel)
         }
         TonalPillButton(
-            "Save QR to gallery",
+            Localize.tr("Save QR to gallery"),
             { saved = saveQrToGallery(context) },
             Modifier.fillMaxWidth(),
             small = true,

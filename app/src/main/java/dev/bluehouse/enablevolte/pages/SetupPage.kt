@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import android.telephony.SubscriptionInfo
@@ -50,7 +51,7 @@ fun SetupPage(subscriptions: List<SubscriptionInfo>, navController: NavControlle
     }
     HomeDashboard(
         sims = subscriptions.map { HomeSim(it.subscriptionId, it.displayName?.toString()?.takeIf { it.isNotBlank() }
-            ?: liveCarrierName(it.carrierName.toString(), "${it.mccString}${it.mncString}", "Mobile network"), it.simSlotIndex + 1) },
+            ?: liveCarrierName(it.carrierName.toString(), "${it.mccString}${it.mncString}", Localize.tr("Mobile network")), it.simSlotIndex + 1) },
         selectedId = subscription?.subscriptionId,
         ui = ui,
         accessMode = if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) "Root" else "Shizuku",

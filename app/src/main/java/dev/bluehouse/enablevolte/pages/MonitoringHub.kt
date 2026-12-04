@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.Manifest
 import android.content.Context
@@ -71,7 +72,7 @@ private enum class MonitorSection(val label: String) {
     ATTACH("5G attach trace"),
     RADIO("PCC / SCC"),
     CONFIG("CarrierConfig diff"),
-    CAPABILITIES("NR capabilities"),
+    CAPABILITIES(Localize.tr("NR capabilities")),
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -210,7 +211,7 @@ private fun PhysicalChannelsPage() {
             loading = true
             output = withContext(Dispatchers.IO) {
                 PrivilegeManager.getRootTelephonyDiagnostic("physical")
-                    ?: "Root telephony service is unavailable."
+                    ?: Localize.tr("Root telephony service is unavailable.")
             }
             loading = false
         }
@@ -223,13 +224,13 @@ private fun PhysicalChannelsPage() {
     ) {
         HeaderText("Physical Channels — PCC / SCC")
         Text(
-            "Root mode reads Android’s active PhysicalChannelConfig list: primary/secondary status, " +
-                "RAT, band, PCI, channel, bandwidth, and frequency. Entries cover all active modems.",
+            Localize.tr("Root mode reads Android’s active PhysicalChannelConfig list: primary/secondary status, ") +
+                Localize.tr("RAT, band, PCI, channel, bandwidth, and frequency. Entries cover all active modems."),
             style = MaterialTheme.typography.bodySmall,
         )
         if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
             Button(enabled = !loading, onClick = { capture() }) {
-                Text(if (loading) "Reading physical channels…" else "Refresh physical channels")
+                Text(if (loading) Localize.tr("Reading physical channels…") else Localize.tr("Refresh physical channels"))
             }
             output?.lineSequence()?.filter { it.isNotBlank() }?.forEachIndexed { index, line ->
                 Panel(Modifier.fillMaxWidth()) {
@@ -248,14 +249,14 @@ private fun PhysicalChannelsPage() {
             Panel(Modifier.fillMaxWidth()) {
                 Text(
                     "Root required. Shizuku cannot read READ_PRECISE_PHONE_STATE physical-channel " +
-                        "internals on current Tensor Pixel builds.",
+                        Localize.tr("internals on current Tensor Pixel builds."),
                     modifier = Modifier.padding(16.dp),
                 )
             }
         }
         Text(
-            "Carrier aggregation is confirmed when at least one SecondaryServing LTE channel appears. " +
-                "NSA is confirmed only when an NR SecondaryServing channel or NR connected state appears.",
+            Localize.tr("Carrier aggregation is confirmed when at least one SecondaryServing LTE channel appears. ") +
+                Localize.tr("NSA is confirmed only when an NR SecondaryServing channel or NR connected state appears."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -326,7 +327,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
     }
     var radio by remember { mutableStateOf<SubscriptionModer.RadioDiagnostics?>(null) }
     var report by remember { mutableStateOf<SubscriptionModer.RootForceReport?>(null) }
-    var registryState by remember { mutableStateOf("Waiting for monitoring permission") }
+    var registryState by remember { mutableStateOf(Localize.tr("Waiting for monitoring permission")) }
     var events by remember { mutableStateOf(emptyList<RegistryEvent>()) }
     var rootEvidence by remember { mutableStateOf<String?>(null) }
     var rootCaptureRunning by remember { mutableStateOf(false) }
@@ -394,23 +395,23 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
 
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Callback sources", style = MaterialTheme.typography.titleMedium)
+                Text(Localize.tr("Callback sources"), style = MaterialTheme.typography.titleMedium)
                 DiagnosticRow("TelephonyRegistry", registryState, registryState.startsWith("Active"))
                 DiagnosticRow(
                     "ServiceStateTracker",
                     if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
-                        "Root snapshot available; direct phone-process hook is not used"
+                        Localize.tr("Root snapshot available; direct phone-process hook is not used")
                     } else {
-                        "Root required for phone-process internals"
+                        Localize.tr("Root required for phone-process internals")
                     },
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT,
                 )
                 DiagnosticRow(
                     "NetworkRegistrationManager",
                     if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
-                        "Root dumpsys/radio evidence available"
+                        Localize.tr("Root dumpsys/radio evidence available")
                     } else {
-                        "Shizuku exposes framework registration state only; root required for internals"
+                        Localize.tr("Shizuku exposes framework registration state only; root required for internals")
                     },
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT,
                 )
@@ -419,7 +420,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
                         permissionLauncher.launch(
                             arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION),
                         )
-                    }) { Text("Allow live monitoring callbacks") }
+                    }) { Text(Localize.tr("Allow live monitoring callbacks")) }
                 }
             }
         }
@@ -432,21 +433,21 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             val reason = attachReason(current, carrierNr, localNrOpen)
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Live attach sequence", style = MaterialTheme.typography.titleMedium)
-                    TraceStep("LTE registered", current.serviceState == "In service" && current.dataRat in setOf("LTE", "NR"))
-                    TraceStep("IMS registered", current.imsRegistered)
-                    TraceStep("CarrierConfig allows NR", carrierNr)
-                    TraceStep("Allowed-network NR gates open", localNrOpen)
-                    TraceStep("Network reports NR available", current.nrAvailable == true)
-                    TraceStep("DCNR unrestricted", current.dcNrRestricted == false)
-                    TraceStep("Serving registration reports EN-DC", current.endcAvailable == true)
-                    TraceStep("NR neighbor exposed by Android", current.nrBands.isNotEmpty())
-                    TraceStep("NSA secondary-cell group connected", nsaConnected)
-                    Text("Current diagnosis", style = MaterialTheme.typography.titleSmall)
+                    Text(Localize.tr("Live attach sequence"), style = MaterialTheme.typography.titleMedium)
+                    TraceStep(Localize.tr("LTE registered"), current.serviceState == Localize.tr("In service") && current.dataRat in setOf("LTE", "NR"))
+                    TraceStep(Localize.tr("IMS registered"), current.imsRegistered)
+                    TraceStep(Localize.tr("CarrierConfig allows NR"), carrierNr)
+                    TraceStep(Localize.tr("Allowed-network NR gates open"), localNrOpen)
+                    TraceStep(Localize.tr("Network reports NR available"), current.nrAvailable == true)
+                    TraceStep(Localize.tr("DCNR unrestricted"), current.dcNrRestricted == false)
+                    TraceStep(Localize.tr("Serving registration reports EN-DC"), current.endcAvailable == true)
+                    TraceStep(Localize.tr("NR neighbor exposed by Android"), current.nrBands.isNotEmpty())
+                    TraceStep(Localize.tr("NSA secondary-cell group connected"), nsaConnected)
+                    Text(Localize.tr("Current diagnosis"), style = MaterialTheme.typography.titleSmall)
                     Text(reason, color = if (nsaConnected) statusToneColor(StatusTone.SUCCESS) else MaterialTheme.colorScheme.error)
                     Text(
-                        "Android does not expose the RRC SCG request/reject cause through public APIs. " +
-                            "A network rejection is only reported when root radio evidence contains one.",
+                        Localize.tr("Android does not expose the RRC SCG request/reject cause through public APIs. ") +
+                            Localize.tr("A network rejection is only reported when root radio evidence contains one."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -456,7 +457,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
 
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Root attach evidence", style = MaterialTheme.typography.titleMedium)
+                Text(Localize.tr("Root attach evidence"), style = MaterialTheme.typography.titleMedium)
                 if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
                     Button(
                         enabled = !rootCaptureRunning,
@@ -468,20 +469,20 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
                                         "[$it]\n" +
                                             PrivilegeManager.getRootTelephonyDiagnostic(it)
                                                 .orEmpty()
-                                                .ifBlank { "No matching events" }
+                                                .ifBlank { Localize.tr("No matching events") }
                                     }
                                 }
                                 rootCaptureRunning = false
                             }
                         }
                     ) {
-                        Text(if (rootCaptureRunning) "Capturing…" else "Capture sanitized root evidence")
+                        Text(if (rootCaptureRunning) "Capturing…" else Localize.tr("Capture sanitized root evidence"))
                     }
                     rootEvidence?.let { Text(it.take(12_000), style = NumericSmallTextStyle) }
                 } else {
                     Text(
-                        "Not available in Shizuku mode. Switch the app to Root mode to read sanitized " +
-                            "TelephonyRegistry, phone-service, and radio-log evidence.",
+                        Localize.tr("Not available in Shizuku mode. Switch the app to Root mode to read sanitized ") +
+                            Localize.tr("TelephonyRegistry, phone-service, and radio-log evidence."),
                     )
                 }
             }
@@ -490,7 +491,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
         if (events.isNotEmpty()) {
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("TelephonyRegistry event log", style = MaterialTheme.typography.titleMedium)
+                    Text(Localize.tr("TelephonyRegistry event log"), style = MaterialTheme.typography.titleMedium)
                     events.forEach { Text("${it.time}  ${it.text}", style = NumericSmallTextStyle) }
                 }
             }
@@ -505,16 +506,16 @@ private fun attachReason(
 ): String = when {
     radio.dataRat == "NR" -> "5G SA is registered."
     radio.displayTechnology == "5G NSA" || radio.nrState == 3 -> "5G NSA is connected; SCG addition succeeded."
-    !carrierNr -> "CarrierConfig disables NR modes on this subscription."
-    !localNrOpen -> "One or more Android allowed-network reasons exclude NR."
-    radio.dcNrRestricted == true -> "The network registration marks dual-connectivity NR as restricted."
+    !carrierNr -> Localize.tr("CarrierConfig disables NR modes on this subscription.")
+    !localNrOpen -> Localize.tr("One or more Android allowed-network reasons exclude NR.")
+    radio.dcNrRestricted == true -> Localize.tr("The network registration marks dual-connectivity NR as restricted.")
     radio.nrAvailable == true && radio.endcAvailable == false ->
-        "NR is advertised/eligible, but this LTE registration reports EN-DC unavailable. " +
-            "This matches the captured Dialog B41 case: no NSA SCG can be formed on the current anchor."
-    radio.nrAvailable == false -> "The current registration does not advertise NR availability."
+        Localize.tr("NR is advertised/eligible, but this LTE registration reports EN-DC unavailable. ") +
+            Localize.tr("This matches the captured Dialog B41 case: no NSA SCG can be formed on the current anchor.")
+    radio.nrAvailable == false -> Localize.tr("The current registration does not advertise NR availability.")
     radio.endcAvailable == true ->
-        "EN-DC is available but no SCG is connected. Generate root evidence during data traffic to identify a rejection or radio failure."
-    else -> "The framework has not exposed enough state to determine the attach failure."
+        Localize.tr("EN-DC is available but no SCG is connected. Generate root evidence during data traffic to identify a rejection or radio failure.")
+    else -> Localize.tr("The framework has not exposed enough state to determine the attach failure.")
 }
 
 @Composable
@@ -584,10 +585,10 @@ private fun CarrierConfigDiffPage(subscriptions: List<SubscriptionInfo>) {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText("CarrierConfig Diff Viewer")
+        HeaderText(Localize.tr("CarrierConfig Diff Viewer"))
         SubscriptionPicker(subscriptions, selectedSubId) { selectedSubId = it }
         Text(
-            "Effective per-SIM values are compared with Android’s built-in defaults. Carrier defaults " +
+            Localize.tr("Effective per-SIM values are compared with Android’s built-in defaults. Carrier defaults ") +
                 "are not automatically “better”; green means the effective value leaves that feature gate open.",
             style = MaterialTheme.typography.bodySmall,
         )
@@ -617,7 +618,7 @@ private fun carrierConfigRows(context: Context, subId: Int): List<ConfigGate> {
         is IntArray -> value.joinToString(prefix = "[", postfix = "]")
         is BooleanArray -> value.joinToString(prefix = "[", postfix = "]")
         is Array<*> -> value.joinToString(prefix = "[", postfix = "]")
-        null -> "not exposed"
+        null -> Localize.tr("not exposed")
         else -> value.toString()
     }
     fun defaultText(key: String): String = text(defaults[key])
@@ -631,41 +632,41 @@ private fun carrierConfigRows(context: Context, subId: Int): List<ConfigGate> {
         ConfigGate("carrier_nr_availabilities", nrKey, text(nrModes), defaultText(nrKey), nrModes.isNotEmpty()),
         ConfigGate(
             "hide_enable_5g (inferred)",
-            "inferred: carrier NR modes empty",
+            Localize.tr("inferred: carrier NR modes empty"),
             hide5gInferred.toString(),
             "false",
             !hide5gInferred,
         ),
         ConfigGate(
-            "VoNR enabled",
+            Localize.tr("VoNR enabled"),
             CarrierConfigManager.KEY_VONR_ENABLED_BOOL,
             text(value(CarrierConfigManager.KEY_VONR_ENABLED_BOOL)),
             defaultText(CarrierConfigManager.KEY_VONR_ENABLED_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_VONR_ENABLED_BOOL),
         ),
         ConfigGate(
-            "VoLTE available",
+            Localize.tr("VoLTE available"),
             CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL,
             text(value(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)),
             defaultText(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL),
         ),
         ConfigGate(
-            "VoWiFi available",
+            Localize.tr("VoWiFi available"),
             CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL,
             text(value(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL)),
             defaultText(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL),
         ),
         ConfigGate(
-            "LTE+ icon hidden",
+            Localize.tr("LTE+ icon hidden"),
             CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL,
             text(value(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL)),
             defaultText(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL),
             !moder.getBooleanValue(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL),
         ),
         ConfigGate(
-            "VoWiFi status icon",
+            Localize.tr("VoWiFi status icon"),
             CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL,
             text(value(CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL)),
             defaultText(CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL),
@@ -718,30 +719,30 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText("NR Capability Decoder")
+        HeaderText(Localize.tr("NR Capability Decoder"))
         SubscriptionPicker(subscriptions, selectedSubId) { selectedSubId = it }
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Device and subscription", style = MaterialTheme.typography.titleMedium)
-                DiagnosticRow("NSA configured", stateText(gates?.carrierNsa), gates?.carrierNsa)
-                DiagnosticRow("SA configured", stateText(gates?.carrierSa), gates?.carrierSa)
+                Text(Localize.tr("Device and subscription"), style = MaterialTheme.typography.titleMedium)
+                DiagnosticRow(Localize.tr("NSA configured"), stateText(gates?.carrierNsa), gates?.carrierNsa)
+                DiagnosticRow(Localize.tr("SA configured"), stateText(gates?.carrierSa), gates?.carrierSa)
                 DiagnosticRow(
-                    "EN-DC control capability",
-                    endcControl?.let { if (it) "Supported by radio HAL" else "Not reported by radio HAL" } ?: "Unknown",
+                    Localize.tr("EN-DC control capability"),
+                    endcControl?.let { if (it) Localize.tr("Supported by radio HAL") else Localize.tr("Not reported by radio HAL") } ?: "Unknown",
                     endcControl,
                 )
                 DiagnosticRow(
-                    "EN-DC available now",
+                    Localize.tr("EN-DC available now"),
                     stateText(radio?.endcAvailable),
                     radio?.endcAvailable,
                 )
                 DiagnosticRow(
-                    "DCNR unrestricted now",
+                    Localize.tr("DCNR unrestricted now"),
                     radio?.dcNrRestricted?.let { if (it) "Restricted" else "Unrestricted" } ?: "Unknown",
                     radio?.dcNrRestricted?.not(),
                 )
                 DiagnosticRow(
-                    "VoNR configured",
+                    Localize.tr("VoNR configured"),
                     if (selectedSubId >= 0) {
                         stateText(
                             runCatching {
@@ -755,7 +756,7 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
                     null,
                 )
                 DiagnosticRow(
-                    "NR connection",
+                    Localize.tr("NR connection"),
                     radio?.displayTechnology ?: "Unknown",
                     radio?.displayTechnology?.startsWith("5G"),
                 )
@@ -763,8 +764,8 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
         }
         Text(
             "“Configured” is not the same as connected. NSA also requires an LTE anchor advertising " +
-                "EN-DC and successful network SCG admission. VoNR additionally requires SA registration, " +
-                "IMS provisioning, and carrier support.",
+                Localize.tr("EN-DC and successful network SCG admission. VoNR additionally requires SA registration, ") +
+                Localize.tr("IMS provisioning, and carrier support."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -772,7 +773,7 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
 }
 
 private fun stateText(value: Boolean?): String = when (value) {
-    true -> "Supported / enabled"
-    false -> "Not enabled"
+    true -> Localize.tr("Supported / enabled")
+    false -> Localize.tr("Not enabled")
     null -> "Unknown"
 }

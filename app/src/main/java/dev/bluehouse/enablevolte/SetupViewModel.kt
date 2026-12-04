@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import android.os.Build.VERSION
@@ -105,13 +106,13 @@ class SetupViewModel(
                         FixAction.ENABLE_VOLTE -> {
                             moder.updateCarrierConfig(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, true)
                             moder.restartIMSRegistration()
-                            "VoLTE switched on. IMS is re-registering."
+                            Localize.tr("VoLTE switched on. IMS is re-registering.")
                         }
                         FixAction.ENABLE_VONR -> {
                             moder.updateCarrierConfig(CarrierConfigManager.KEY_VONR_ENABLED_BOOL, true)
                             moder.updateCarrierConfig(CarrierConfigManager.KEY_VONR_SETTING_VISIBILITY_BOOL, true)
                             moder.restartIMSRegistration()
-                            "VoNR switched on."
+                            Localize.tr("VoNR switched on.")
                         }
                         FixAction.SET_NR_ARCHITECTURE -> {
                             moder.updateCarrierConfig(
@@ -121,13 +122,13 @@ class SetupViewModel(
                                     CarrierConfigManager.CARRIER_NR_AVAILABILITY_SA,
                                 ),
                             )
-                            "NR set to NSA and SA."
+                            Localize.tr("NR set to NSA and SA.")
                         }
                         // The modem patch is never applied from here: it goes through
                         // RegionalPatchViewModel and its confirmation dialog.
                         FixAction.RESTART_IMS -> {
                             moder.restartIMSRegistration()
-                            "IMS registration restarted."
+                            Localize.tr("IMS registration restarted.")
                         }
                         else -> null
                     }
@@ -158,11 +159,11 @@ class SetupViewModel(
 
         out += ReadinessCheck(
             id = "privilege",
-            title = if (rootMode) "Root access" else "Shizuku access",
+            title = if (rootMode) Localize.tr("Root access") else Localize.tr("Shizuku access"),
             detail = if (privileged) {
-                if (rootMode) "Root service connected" else "Shizuku permission granted"
+                if (rootMode) Localize.tr("Root service connected") else Localize.tr("Shizuku permission granted")
             } else {
-                "Not connected. Nothing below can be read or changed without it."
+                Localize.tr("Not connected. Nothing below can be read or changed without it.")
             },
             status = if (privileged) CheckStatus.PASS else CheckStatus.FAIL,
         )
@@ -171,44 +172,44 @@ class SetupViewModel(
         val supportsIms = runCatching { carrierModer.deviceSupportsIMS }.getOrDefault(false)
         out += ReadinessCheck(
             id = "ims",
-            title = "Device supports IMS",
-            detail = if (supportsIms) "Reported by the platform" else "This device does not report IMS support",
+            title = Localize.tr("Device supports IMS"),
+            detail = if (supportsIms) Localize.tr("Reported by the platform") else Localize.tr("This device does not report IMS support"),
             status = if (supportsIms) CheckStatus.PASS else CheckStatus.FAIL,
         )
 
         val volte = runCatching { moder.isVoLteConfigEnabled }.getOrDefault(false)
         out += ReadinessCheck(
             id = "volte",
-            title = "VoLTE enabled",
-            detail = if (volte) "Carrier configuration allows LTE calling. IMS registration is checked separately." else "Carrier configuration disables LTE calling.",
+            title = Localize.tr("VoLTE enabled"),
+            detail = if (volte) Localize.tr("Carrier configuration allows LTE calling. IMS registration is checked separately.") else Localize.tr("Carrier configuration disables LTE calling."),
             status = if (volte) CheckStatus.PASS else CheckStatus.FAIL,
             fix = if (volte) FixAction.NONE else FixAction.ENABLE_VOLTE,
-            fixLabel = if (volte) null else "Enable VoLTE",
+            fixLabel = if (volte) null else Localize.tr("Enable VoLTE"),
         )
 
         val nrIndex = runCatching { moder.nrAvailabilityIndex }.getOrDefault(0)
         val nrLabel = when (nrIndex) {
             1 -> "NSA"
             2 -> "SA"
-            3 -> "NSA and SA"
+            3 -> Localize.tr("NSA and SA")
             else -> "off"
         }
         out += ReadinessCheck(
             id = "nr_mode",
             title = "5G mode",
-            detail = if (nrIndex == 0) "NR is switched off in carrier config" else "Set to $nrLabel",
+            detail = if (nrIndex == 0) Localize.tr("NR is switched off in carrier config") else "Set to $nrLabel",
             status = if (nrIndex == 0) CheckStatus.FAIL else CheckStatus.PASS,
             fix = if (nrIndex == 0) FixAction.SET_NR_ARCHITECTURE else FixAction.NONE,
-            fixLabel = if (nrIndex == 0) "Set NSA + SA" else null,
+            fixLabel = if (nrIndex == 0) Localize.tr("Set NSA + SA") else null,
         )
 
         val bands = runCatching { moder.getBandSelection() }.getOrNull()
         val nrLocked = bands?.nrBands?.isNotEmpty() == true
         out += ReadinessCheck(
             id = "bands",
-            title = "Band selection",
+            title = Localize.tr("Band selection"),
             detail = when {
-                bands == null -> "Could not read the current selection"
+                bands == null -> Localize.tr("Could not read the current selection")
                 !nrLocked -> "No NR lock — the modem may use any band it is given"
                 else -> "Locked to ${bands.nrBands.joinToString(", ") { "n$it" }}"
             },
@@ -217,7 +218,7 @@ class SetupViewModel(
                 else -> CheckStatus.PASS
             },
             fix = FixAction.OPEN_BANDS,
-            fixLabel = "Choose bands",
+            fixLabel = Localize.tr("Choose bands"),
             blocking = false,
         )
 
@@ -225,11 +226,11 @@ class SetupViewModel(
             val vonr = runCatching { moder.isVoNrConfigEnabled }.getOrDefault(false)
             out += ReadinessCheck(
                 id = "vonr",
-                title = "VoNR setting",
-                detail = if (vonr) "Carrier configuration allows voice over 5G; registration is checked separately." else "Optional — only matters for voice on standalone 5G",
+                title = Localize.tr("VoNR setting"),
+                detail = if (vonr) Localize.tr("Carrier configuration allows voice over 5G; registration is checked separately.") else "Optional — only matters for voice on standalone 5G",
                 status = if (vonr) CheckStatus.PASS else CheckStatus.WARN,
                 fix = if (vonr) FixAction.NONE else FixAction.ENABLE_VONR,
-                fixLabel = if (vonr) null else "Enable VoNR",
+                fixLabel = if (vonr) null else Localize.tr("Enable VoNR"),
                 blocking = false,
             )
         }
@@ -238,27 +239,27 @@ class SetupViewModel(
             val patch = runCatching { PrivilegeManager.getRegionalModemPatchStatus() }.getOrNull()
             out += ReadinessCheck(
                 id = "patch",
-                title = "Modem region patch",
+                title = Localize.tr("Modem region patch"),
                 detail = when {
-                    patch == null -> "Could not read the patch state"
-                    !patch.supported -> "Not applicable to this device"
+                    patch == null -> Localize.tr("Could not read the patch state")
+                    !patch.supported -> Localize.tr("Not applicable to this device")
                     patch.removalPending -> "Removal is pending — reboot to finish"
-                    patch.installed && patch.rebootRequired -> "Installed. Reboot for the modem to load it"
-                    patch.installed && patch.active -> "Patched carrier database mounted"
-                    patch.installed -> patch.message.ifBlank { "Installed but inactive" }
-                    !patch.magiskAvailable -> "No Magisk, KernelSU or APatch was found, so the systemless patch cannot be installed"
-                    !patch.sourceAvailable -> "This firmware's modem database could not be read, so there is nothing to patch"
-                    else -> "Not installed. This optional compatibility patch changes the modem carrier mapping; it does not guarantee 5G attachment."
+                    patch.installed && patch.rebootRequired -> Localize.tr("Installed. Reboot for the modem to load it")
+                    patch.installed && patch.active -> Localize.tr("Patched carrier database mounted")
+                    patch.installed -> patch.message.ifBlank { Localize.tr("Installed but inactive") }
+                    !patch.magiskAvailable -> Localize.tr("No Magisk, KernelSU or APatch was found, so the systemless patch cannot be installed")
+                    !patch.sourceAvailable -> Localize.tr("This firmware's modem database could not be read, so there is nothing to patch")
+                    else -> Localize.tr("Not installed. This optional compatibility patch changes the modem carrier mapping; it does not guarantee 5G attachment.")
                 },
                 status = ReadinessRules.patchStatus(patch),
                 fix = if (patch != null && ReadinessRules.canInstallPatch(patch)) FixAction.INSTALL_MODEM_PATCH else FixAction.NONE,
-                fixLabel = if (patch != null && ReadinessRules.canInstallPatch(patch)) "Apply patch" else null,
+                fixLabel = if (patch != null && ReadinessRules.canInstallPatch(patch)) Localize.tr("Apply patch") else null,
             )
         } else {
             out += ReadinessCheck(
                 id = "patch",
-                title = "Modem region patch",
-                detail = "Installing this compatibility patch requires root. Shizuku can read and adjust supported Android settings.",
+                title = Localize.tr("Modem region patch"),
+                detail = Localize.tr("Installing this compatibility patch requires root. Shizuku can read and adjust supported Android settings."),
                 status = CheckStatus.WARN,
                 blocking = false,
             )

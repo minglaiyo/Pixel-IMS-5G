@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -39,7 +40,7 @@ data class FiveGFixUiState(
 )
 
 /**
- * Runs "Fix 5G on this device": first reads whether the phone tells the tower its 5G bands,
+ * Runs Localize.tr("Fix 5G on this device"): first reads whether the phone tells the tower its 5G bands,
  * then applies the carrier settings and only the modem patches this phone needs.
  */
 class FiveGFixViewModel(
@@ -118,7 +119,7 @@ class FiveGFixViewModel(
         fun installCarrier() {
             val current = PrivilegeManager.getRegionalModemPatchStatus()
             if (current.installed && !ReadinessRules.canRevalidatePatch(current)) {
-                lines += "Carrier database fix: already installed."
+                lines += Localize.tr("Carrier database fix: already installed.")
                 return
             }
             if (!ReadinessRules.canInstallPatch(current) && !ReadinessRules.canRevalidatePatch(current)) {
@@ -145,13 +146,13 @@ class FiveGFixViewModel(
                 result.vonr?.let { lines += "VoNR: ${onOff(it)}" }
                 lines += "5G (NSA + SA): ${onOff(result.nrModes)}"
                 lines += "LTE+ icon: ${onOff(result.ltePlusIcon)}"
-                lines += "LTE+ carrier aggregation: " + when (result.lteCa) {
+                lines += Localize.tr("LTE+ carrier aggregation: ") + when (result.lteCa) {
                     true -> "on"
-                    false -> "the modem refused it"
-                    null -> "not reported by this modem"
+                    false -> Localize.tr("the modem refused it")
+                    null -> Localize.tr("not reported by this modem")
                 }
                 if (!rootReady()) {
-                    lines += "Modem patches need root. Shizuku applied the Android settings only."
+                    lines += Localize.tr("Modem patches need root. Shizuku applied the Android settings only.")
                     return lines
                 }
                 val plan = FiveGFixPlanner.plan(
@@ -160,7 +161,7 @@ class FiveGFixViewModel(
                     plmn,
                 )
                 lines += plan.explanation
-                if (plan.needsCarrierPatch) installCarrier() else lines += "Carrier database fix: nothing to do."
+                if (plan.needsCarrierPatch) installCarrier() else lines += Localize.tr("Carrier database fix: nothing to do.")
                 when {
                     plan.needsCapabilityPatch -> installCapability()
                     plan.capabilityMcc != null && !plan.capabilityValidated ->
@@ -185,12 +186,12 @@ class FiveGFixViewModel(
                 if (result.removalPending) markReboot()
             }
             FiveGFixAction.REBOOT -> {
-                CarrierModer(getApplication()).reboot("Pixel IMS 5G: load modem patches")
+                CarrierModer(getApplication()).reboot(Localize.tr("Pixel IMS 5G: load modem patches"))
                 lines += "Rebooting…"
             }
         }
         if (_state.value.rebootNeeded && action != FiveGFixAction.REBOOT) {
-            lines += "Reboot to finish: the modem reads these files only when it starts."
+            lines += Localize.tr("Reboot to finish: the modem reads these files only when it starts.")
         }
         return lines
     }
@@ -199,7 +200,7 @@ class FiveGFixViewModel(
         _state.value = _state.value.copy(rebootNeeded = true)
     }
 
-    private fun onOff(value: Boolean) = if (value) "on" else "could not be confirmed"
+    private fun onOff(value: Boolean) = if (value) "on" else Localize.tr("could not be confirmed")
 
     companion object {
         fun factory(application: Application, subId: Int, plmn: String?, allPlmns: List<String>): ViewModelProvider.Factory =

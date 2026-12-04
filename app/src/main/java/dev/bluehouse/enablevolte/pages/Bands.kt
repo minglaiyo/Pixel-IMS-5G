@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.util.Log
 import android.widget.Toast
@@ -172,15 +173,15 @@ fun Bands(
 
     fun loadSelection() {
         scope.launch {
-            var loadStage = "Current band restriction"
+            var loadStage = Localize.tr("Current band restriction")
             try {
                 bandLoadError = null
                 val selection = withContext(Dispatchers.IO) { moder.getBandSelection() }
                 selectedLte = selection.lteBands.toSet()
                 selectedNr = selection.nrBands.toSet()
-                loadStage = "Radio profile"
+                loadStage = Localize.tr("Radio profile")
                 radioMode = withContext(Dispatchers.IO) { moder.radioModeIndex }
-                loadStage = "Easy mode"
+                loadStage = Localize.tr("Easy mode")
                 easyMode = withContext(Dispatchers.IO) { moder.easyModeEnabled }
                 val selectionText = if (selection.lteBands.isEmpty() && selection.nrBands.isEmpty()) {
                     context.getString(R.string.band_automatic)
@@ -198,7 +199,7 @@ fun Bands(
                     false -> context.getString(R.string.lte_ca_disabled)
                     null -> context.getString(R.string.lte_ca_unavailable)
                 }
-                loadStage = "Radio diagnostics"
+                loadStage = Localize.tr("Radio diagnostics")
                 val radio = withContext(Dispatchers.IO) { moder.getRadioDiagnostics() }
                 detectedLte = radio.lteBands.toSet()
                 detectedNr = radio.nrBands.toSet()
@@ -219,7 +220,7 @@ fun Bands(
                     radio.nrAvailable == false -> context.getString(R.string.nr_not_advertised)
                     else -> context.getString(R.string.status_unknown)
                 }
-                loadStage = "Root force report"
+                loadStage = Localize.tr("Root force report")
                 rootForceReport = if (
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT &&
                     PrivilegeManager.isRootReady()
@@ -228,7 +229,7 @@ fun Bands(
                 } else {
                     null
                 }
-                loadStage = "Service state"
+                loadStage = Localize.tr("Service state")
                 noServiceChange = withContext(Dispatchers.IO) {
                     if (!moder.hasCellularService()) moder.lastChangeDescription else null
                 }
@@ -254,7 +255,7 @@ fun Bands(
                     }
                 }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary("Radio profile change", error)
+                bandLoadError = bandFailureSummary(Localize.tr("Radio profile change"), error)
                 false
             }
             Toast.makeText(context, if (accepted) R.string.nr_mode_requested else R.string.nr_mode_request_failed, Toast.LENGTH_LONG).show()
@@ -267,7 +268,7 @@ fun Bands(
             val retained = try {
                 withContext(Dispatchers.IO) { moder.setBandSelection(lte, nr) }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary("Band selection change", error)
+                bandLoadError = bandFailureSummary(Localize.tr("Band selection change"), error)
                 false
             }
             Toast.makeText(context, if (retained) R.string.band_applied else R.string.band_rejected, Toast.LENGTH_LONG).show()
@@ -282,7 +283,7 @@ fun Bands(
             val result = try {
                 withContext(Dispatchers.IO) { moder.setEasyMode(enabled) }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary("Easy mode change", error)
+                bandLoadError = bandFailureSummary(Localize.tr("Easy mode change"), error)
                 null
             }
             easyMode = enabled && result?.applied == true

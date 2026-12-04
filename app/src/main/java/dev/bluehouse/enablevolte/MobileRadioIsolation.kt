@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.net.wifi.WifiManager
 import kotlinx.coroutines.CancellationException
@@ -57,7 +58,7 @@ object MobileRadioIsolation {
             return MobileRadioIsolationResult(
                 session = null,
                 message = stateFailure?.message
-                    ?: "Unable to read Wi-Fi state through the selected privilege backend.",
+                    ?: Localize.tr("Unable to read Wi-Fi state through the selected privilege backend."),
             )
         }
         val initiallyEnabled =
@@ -70,7 +71,7 @@ object MobileRadioIsolation {
             if (!accepted) {
                 return MobileRadioIsolationResult(
                     session = null,
-                    message = "Android rejected the privileged Wi-Fi disable request.",
+                    message = Localize.tr("Android rejected the privileged Wi-Fi disable request."),
                 )
             }
             try {
@@ -81,7 +82,7 @@ object MobileRadioIsolation {
                     if (state == WifiManager.WIFI_STATE_DISABLED) {
                         return MobileRadioIsolationResult(
                             session = MobileRadioIsolationSession(restoreWifi = true),
-                            message = "Wi-Fi disabled; monitoring is using the mobile-radio path.",
+                            message = Localize.tr("Wi-Fi disabled; monitoring is using the mobile-radio path."),
                         )
                     }
                     delay(STATE_WAIT_MS)
@@ -93,18 +94,18 @@ object MobileRadioIsolation {
             runCatching { PrivilegeManager.setPrivilegedWifiEnabled(true) }
             return MobileRadioIsolationResult(
                 session = null,
-                message = "Wi-Fi did not reach the disabled state. The mobile-only session was not started.",
+                message = Localize.tr("Wi-Fi did not reach the disabled state. The mobile-only session was not started."),
             )
         }
         return if (initialState == WifiManager.WIFI_STATE_DISABLED) {
             MobileRadioIsolationResult(
                 session = MobileRadioIsolationSession(restoreWifi = false),
-                message = "Wi-Fi was already disabled; monitoring is using the mobile-radio path.",
+                message = Localize.tr("Wi-Fi was already disabled; monitoring is using the mobile-radio path."),
             )
         } else {
             MobileRadioIsolationResult(
                 session = null,
-                message = "Android reported an unknown Wi-Fi state. The mobile-only session was not started.",
+                message = Localize.tr("Android reported an unknown Wi-Fi state. The mobile-only session was not started."),
             )
         }
     }

@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.telephony.CarrierConfigManager
 import androidx.compose.foundation.BorderStroke
@@ -428,7 +429,7 @@ fun Editor(subId: Int) {
                     trailingIcon = {
                         if (searchKeyword.isNotEmpty()) {
                             IconButton({ searchKeyword = "" }) {
-                                Icon(Icons.Filled.Clear, contentDescription = "Localized description")
+                                Icon(Icons.Filled.Clear, contentDescription = Localize.tr("Localized description"))
                             }
                         }
                     },

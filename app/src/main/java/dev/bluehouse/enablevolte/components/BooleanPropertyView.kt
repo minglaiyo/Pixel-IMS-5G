@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.components
+import dev.bluehouse.enablevolte.Localize
 
 import android.os.Build
 import androidx.compose.foundation.layout.Column
@@ -106,5 +107,5 @@ fun LowSDKBooleanPropertyViewPreview() {
 @Preview
 @Composable
 fun FailedBooleanPropertyViewPreview() {
-    BooleanPropertyView(label = "Lorem Ipsum", toggled = false, error = "The device did not accept this change.") {}
+    BooleanPropertyView(label = "Lorem Ipsum", toggled = false, error = Localize.tr("The device did not accept this change.")) {}
 }

@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -80,10 +81,10 @@ suspend fun <T> applyAndConfirm(
         if (actual == requested) {
             WriteOutcome.Confirmed(requested)
         } else {
-            WriteOutcome.Rejected(actual, "The device did not accept this change.")
+            WriteOutcome.Rejected(actual, Localize.tr("The device did not accept this change."))
         }
     } catch (e: Exception) {
-        WriteOutcome.Failed(e.message ?: "This change could not be applied.")
+        WriteOutcome.Failed(e.message ?: Localize.tr("This change could not be applied."))
     }
 }
 

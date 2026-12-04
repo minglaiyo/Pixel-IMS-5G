@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.components
+import dev.bluehouse.enablevolte.Localize
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ fun RegionalPatchCard(
     if (liquidStyle) {
         ContentCard(modifier) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Modem carrier database", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(Localize.tr("Modem carrier database"), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (phase == PatchPhase.CHECKING || ui.busy) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
@@ -235,9 +236,9 @@ fun RegionalPatchCard(
                         stringResource(R.string.patch_card_step).uppercase(),
                         style = MaterialTheme.typography.labelMedium, color = tone,
                     )
-                    Text(if (liquidStyle) "Modem compatibility" else stringResource(R.string.patch_card_title),
+                    Text(if (liquidStyle) Localize.tr("Modem compatibility") else stringResource(R.string.patch_card_title),
                         style = MaterialTheme.typography.titleLarge)
-                    if (liquidStyle) Text("Regional carrier profile", fontSize = 12.sp,
+                    if (liquidStyle) Text(Localize.tr("Regional carrier profile"), fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (phase == PatchPhase.CHECKING || ui.busy) {

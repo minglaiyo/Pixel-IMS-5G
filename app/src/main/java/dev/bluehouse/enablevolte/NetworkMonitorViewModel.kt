@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -135,7 +136,7 @@ class NetworkMonitorViewModel(
             _state.value = previous.copy(
                 loading = false,
                 available = false,
-                message = "The radio did not answer. Root or Shizuku has to be connected to read cell information.",
+                message = Localize.tr("The radio did not answer. Root or Shizuku has to be connected to read cell information."),
             )
             return
         }
@@ -186,7 +187,7 @@ class NetworkMonitorViewModel(
 
         if (serving == null) {
             if (was != null) {
-                out += CellEvent(now, CellEventKind.LOST, "Service lost", "No registered cell reported")
+                out += CellEvent(now, CellEventKind.LOST, Localize.tr("Service lost"), Localize.tr("No registered cell reported"))
             }
             return out
         }
@@ -213,7 +214,7 @@ class NetworkMonitorViewModel(
             out += CellEvent(
                 now,
                 CellEventKind.BAND_CHANGE,
-                "Band change",
+                Localize.tr("Band change"),
                 "${was.band} (${was.channel}) → ${serving.band} (${serving.channel})",
             )
         }
@@ -224,17 +225,17 @@ class NetworkMonitorViewModel(
             out += CellEvent(
                 now,
                 CellEventKind.ENDC,
-                "NR leg up",
+                Localize.tr("NR leg up"),
                 if (anchor != null) "anchor ${anchor.band} → NR ${serving.band}" else "NR ${serving.band}",
             )
         } else if (hadNr && !hasNr) {
-            out += CellEvent(now, CellEventKind.ENDC, "NR leg down", "fell back to ${serving.type} ${serving.band}")
+            out += CellEvent(now, CellEventKind.ENDC, Localize.tr("NR leg down"), "fell back to ${serving.type} ${serving.band}")
         }
 
         val before = was.rsrp ?: was.dbm
         val after = serving.rsrp ?: serving.dbm
         if (before - after >= SIGNAL_DROP_DB) {
-            out += CellEvent(now, CellEventKind.SIGNAL_DROP, "Signal dropped", "$before → $after dBm on ${serving.band}")
+            out += CellEvent(now, CellEventKind.SIGNAL_DROP, Localize.tr("Signal dropped"), "$before → $after dBm on ${serving.band}")
         }
         return out
     }
