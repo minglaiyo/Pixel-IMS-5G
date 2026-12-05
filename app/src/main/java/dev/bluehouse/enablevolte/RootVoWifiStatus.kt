@@ -1,6 +1,6 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
-import androidx.annotation.StringRes
 import org.json.JSONObject
 
 data class RootVoWifiStatus(
@@ -15,43 +15,38 @@ data class RootVoWifiStatus(
     val wifiState: Int,
     val snapshotAvailable: Boolean,
     val operationSucceeded: Boolean,
-    @StringRes val failureReasonRes: Int? = null,
+    val failureReason: String,
     val message: String,
-    @StringRes val messageRes: Int? = null,
 ) {
-    @get:StringRes
-    val modeLabel: Int
+    val modeLabel: String
         get() = when (mode) {
-            0 -> R.string.root_vowifi_mode_wifi_only
-            1 -> R.string.root_vowifi_mode_cellular_preferred
-            2 -> R.string.root_vowifi_mode_wifi_preferred
-            else -> R.string.root_label_unknown
+            0 -> Localize.tr("Wi-Fi only")
+            1 -> Localize.tr("Cellular preferred")
+            2 -> Localize.tr("Wi-Fi preferred")
+            else -> "Unknown"
         }
 
-    @get:StringRes
-    val roamingModeLabel: Int
+    val roamingModeLabel: String
         get() = when (roamingMode) {
-            0 -> R.string.root_vowifi_mode_wifi_only
-            1 -> R.string.root_vowifi_mode_cellular_preferred
-            2 -> R.string.root_vowifi_mode_wifi_preferred
-            else -> R.string.root_label_unknown
+            0 -> Localize.tr("Wi-Fi only")
+            1 -> Localize.tr("Cellular preferred")
+            2 -> Localize.tr("Wi-Fi preferred")
+            else -> "Unknown"
         }
 
-    @get:StringRes
-    val registrationLabel: Int
+    val registrationLabel: String
         get() = when (registrationState) {
-            2 -> R.string.root_vowifi_reg_registered
-            1 -> R.string.root_vowifi_reg_registering
-            0 -> R.string.root_vowifi_reg_not_registered
-            else -> R.string.root_label_unknown
+            2 -> "Registered"
+            1 -> "Registering"
+            0 -> Localize.tr("Not registered")
+            else -> "Unknown"
         }
 
-    @get:StringRes
-    val transportLabel: Int
+    val transportLabel: String
         get() = when (transportType) {
-            2 -> R.string.root_vowifi_transport_iwlan
-            1 -> R.string.root_vowifi_transport_cellular
-            else -> R.string.root_label_unknown
+            2 -> Localize.tr("IWLAN (VoWiFi)")
+            1 -> "Cellular"
+            else -> "Unknown"
         }
 
     val isVoWifiActive: Boolean
@@ -72,17 +67,12 @@ data class RootVoWifiStatus(
                 wifiState = json.optInt("wifiState", 0),
                 snapshotAvailable = json.optBoolean("snapshotAvailable"),
                 operationSucceeded = json.optBoolean("operationSucceeded"),
-                failureReasonRes = json.optInt("failureReasonRes", -1).takeIf { it >= 0 },
+                failureReason = json.optString("failureReason"),
                 message = json.optString("message"),
-                messageRes = json.optInt("messageRes", -1).takeIf { it >= 0 },
             )
         }
 
-        fun unavailable(
-            subscriptionId: Int,
-            message: String,
-            @StringRes messageRes: Int? = null,
-        ) = RootVoWifiStatus(
+        fun unavailable(subscriptionId: Int, message: String) = RootVoWifiStatus(
             available = false,
             subscriptionId = subscriptionId,
             settingEnabled = false,
@@ -94,9 +84,8 @@ data class RootVoWifiStatus(
             wifiState = 0,
             snapshotAvailable = false,
             operationSucceeded = false,
-            failureReasonRes = null,
+            failureReason = "",
             message = message,
-            messageRes = messageRes,
         )
     }
 }

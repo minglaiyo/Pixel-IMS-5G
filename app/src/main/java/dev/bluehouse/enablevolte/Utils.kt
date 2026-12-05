@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.pm.PackageManager
 import android.os.BaseBundle
@@ -101,7 +102,7 @@ fun putIntoBundle(
     key: String?,
     value: Any?,
 ) {
-    requireNotNull(value != null) { "Unable to determine type of null values" }
+    requireNotNull(value != null) { Localize.tr("Unable to determine type of null values") }
     if (value is Int) {
         baseBundle.putInt(key, value)
     } else if (value is IntArray) {

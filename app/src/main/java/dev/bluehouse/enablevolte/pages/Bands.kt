@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.util.Log
 import android.widget.Toast
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import dev.bluehouse.enablevolte.components.BottomBarSpacer
 import dev.bluehouse.enablevolte.ui.theme.NumericSmallTextStyle
 import dev.bluehouse.enablevolte.components.statusToneColor
 import dev.bluehouse.enablevolte.components.StatusTone
@@ -171,15 +173,15 @@ fun Bands(
 
     fun loadSelection() {
         scope.launch {
-            var loadStage = context.getString(R.string.bands_stage_current_restriction)
+            var loadStage = Localize.tr("Current band restriction")
             try {
                 bandLoadError = null
                 val selection = withContext(Dispatchers.IO) { moder.getBandSelection() }
                 selectedLte = selection.lteBands.toSet()
                 selectedNr = selection.nrBands.toSet()
-                loadStage = context.getString(R.string.bands_stage_radio_profile)
+                loadStage = Localize.tr("Radio profile")
                 radioMode = withContext(Dispatchers.IO) { moder.radioModeIndex }
-                loadStage = context.getString(R.string.bands_stage_easy_mode)
+                loadStage = Localize.tr("Easy mode")
                 easyMode = withContext(Dispatchers.IO) { moder.easyModeEnabled }
                 val selectionText = if (selection.lteBands.isEmpty() && selection.nrBands.isEmpty()) {
                     context.getString(R.string.band_automatic)
@@ -197,7 +199,7 @@ fun Bands(
                     false -> context.getString(R.string.lte_ca_disabled)
                     null -> context.getString(R.string.lte_ca_unavailable)
                 }
-                loadStage = context.getString(R.string.bands_stage_radio_diagnostics)
+                loadStage = Localize.tr("Radio diagnostics")
                 val radio = withContext(Dispatchers.IO) { moder.getRadioDiagnostics() }
                 detectedLte = radio.lteBands.toSet()
                 detectedNr = radio.nrBands.toSet()
@@ -218,7 +220,7 @@ fun Bands(
                     radio.nrAvailable == false -> context.getString(R.string.nr_not_advertised)
                     else -> context.getString(R.string.status_unknown)
                 }
-                loadStage = context.getString(R.string.bands_stage_root_force_report)
+                loadStage = Localize.tr("Root force report")
                 rootForceReport = if (
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT &&
                     PrivilegeManager.isRootReady()
@@ -227,9 +229,9 @@ fun Bands(
                 } else {
                     null
                 }
-                loadStage = context.getString(R.string.bands_stage_service_state)
+                loadStage = Localize.tr("Service state")
                 noServiceChange = withContext(Dispatchers.IO) {
-                    if (!moder.hasCellularService()) moder.lastChangeRes?.let { context.getString(it) } else null
+                    if (!moder.hasCellularService()) moder.lastChangeDescription else null
                 }
             } catch (error: Exception) {
                 bandLoadError = bandFailureSummary(loadStage, error)
@@ -253,7 +255,7 @@ fun Bands(
                     }
                 }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary(context.getString(R.string.bands_op_radio_profile_change), error)
+                bandLoadError = bandFailureSummary(Localize.tr("Radio profile change"), error)
                 false
             }
             Toast.makeText(context, if (accepted) R.string.nr_mode_requested else R.string.nr_mode_request_failed, Toast.LENGTH_LONG).show()
@@ -266,7 +268,7 @@ fun Bands(
             val retained = try {
                 withContext(Dispatchers.IO) { moder.setBandSelection(lte, nr) }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary(context.getString(R.string.bands_op_band_selection_change), error)
+                bandLoadError = bandFailureSummary(Localize.tr("Band selection change"), error)
                 false
             }
             Toast.makeText(context, if (retained) R.string.band_applied else R.string.band_rejected, Toast.LENGTH_LONG).show()
@@ -281,7 +283,7 @@ fun Bands(
             val result = try {
                 withContext(Dispatchers.IO) { moder.setEasyMode(enabled) }
             } catch (error: Exception) {
-                bandLoadError = bandFailureSummary(context.getString(R.string.bands_op_easy_mode_change), error)
+                bandLoadError = bandFailureSummary(Localize.tr("Easy mode change"), error)
                 null
             }
             easyMode = enabled && result?.applied == true
@@ -307,7 +309,7 @@ fun Bands(
             } else {
                 context.getString(
                     R.string.root_force_partial,
-                    result.failedGates.joinToString { it.resolve(context) }.ifEmpty { context.getString(R.string.status_unknown) },
+                    result.failedGates.joinToString().ifEmpty { context.getString(R.string.status_unknown) },
                 )
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -346,7 +348,7 @@ fun Bands(
                 result.applied -> context.getString(R.string.shizuku_regional_applied)
                 else -> context.getString(
                     R.string.shizuku_regional_partial,
-                    result.failedGates.joinToString { it.resolve(context) }.ifEmpty { context.getString(R.string.status_unknown) },
+                    result.failedGates.joinToString().ifEmpty { context.getString(R.string.status_unknown) },
                 )
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -459,7 +461,7 @@ fun Bands(
                             gate.lteAllowed && gate.nrAllowed -> stringResource(R.string.gate_open)
                             else -> stringResource(R.string.gate_blocked)
                         }
-                        ClickablePropertyView(label = gate.label.resolve(context), value = value)
+                        ClickablePropertyView(label = gate.label, value = value)
                     }
                     ClickablePropertyView(
                         label = stringResource(R.string.carrier_nr_modes),
@@ -530,7 +532,7 @@ fun Bands(
                             }
                             .forEach { gate ->
                                 ClickablePropertyView(
-                                    label = gate.label.resolve(context),
+                                    label = gate.label,
                                     value = if (gate.lteAllowed && gate.nrAllowed) {
                                         stringResource(R.string.gate_open)
                                     } else {
@@ -541,7 +543,7 @@ fun Bands(
                         if (result.limitations.isNotEmpty()) {
                             ClickablePropertyView(
                                 label = stringResource(R.string.modem_limitations),
-                                value = result.limitations.joinToString { it.resolve(context) },
+                                value = result.limitations.joinToString(),
                             )
                         }
                     }
@@ -601,5 +603,6 @@ fun Bands(
             }
             OutlinedButton(onClick = { loadSelection() }) { Text(stringResource(R.string.refresh)) }
         }
+        BottomBarSpacer()
     }
 }

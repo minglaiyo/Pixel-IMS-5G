@@ -39,16 +39,23 @@ Outputs:
 
 The configured root `ktlintCheck` task currently has no Kotlin script sources; passing it does not establish app-wide Kotlin formatting coverage. Unit tests exercise report warnings, root-request handling, Binder identity, patch readiness and the generated boot script's validation and rollback paths.
 
-## Public release signing
+## Release signing (community fork)
 
-The [release workflow](../.github/workflows/release.yml) builds the release variant using the existing GitHub signing secret and verifies the certificate before publication. A `v*` tag triggers publication with notes from `.github/release-notes/<tag>.md`.
+This fork signs its official release APK with its own release key, not the upstream public release key. The [release workflow](../.github/workflows/release.yml) restores the keystore from GitHub Secrets, builds the signed release APK and verifies the certificate before publication. A `v*` tag triggers publication with notes from `.github/release-notes/<tag>.md`.
 
-Public certificate SHA-256:
+Community fork certificate SHA-256:
 
 ```text
-784be02ecb5b5144008282db33e61ba285dbfcd508ff834e0905f7941b3872c9
+B6:C7:93:32:51:F8:9D:25:1D:E1:35:52:F3:B1:52:B1:72:58:23:87:F2:35:BD:83:07:B3:38:A4:23:E4:2E:1E
 ```
 
-Keep signing keys out of the repository. A newly generated debug key cannot update an APK signed with the public release key. See the [update guide](release-guide.md) for the separate local 2.2.5 test-build update path.
+Required repository Secrets for the release workflow:
 
-The 2.2.6 source reconciliation and local test results are recorded in [release provenance](release-2.2.6-provenance.md).
+| Secret | Value |
+| --- | --- |
+| `RELEASE_KEYSTORE_BASE64` | Base64 (single line) of the release JKS keystore |
+| `RELEASE_STORE_PASSWORD` | Keystore password |
+| `RELEASE_KEY_ALIAS` | Key alias (e.g. `pixelims5g`) |
+| `RELEASE_KEY_PASSWORD` | Key password |
+
+Keep signing keys out of the repository — the `signing/` directory is git-ignored. Because this fork uses a different certificate from the upstream public release, an in-place update over an APK signed with the upstream key is rejected by Android; uninstall the old app or install this build as a new app. See the [update guide](release-guide.md).

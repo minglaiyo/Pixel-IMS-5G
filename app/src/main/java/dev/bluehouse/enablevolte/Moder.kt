@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.annotation.SuppressLint
 import android.app.IActivityManager
@@ -25,6 +26,7 @@ import android.telephony.CellIdentityNr
 import android.telephony.CellInfoLte
 import android.telephony.CellInfoNr
 import android.telephony.CellInfo
+import android.telephony.CellSignalStrengthLte
 import android.telephony.CellSignalStrengthNr
 import android.telephony.ICellInfoCallback
 import android.telephony.NetworkRegistrationInfo
@@ -35,7 +37,6 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyFrameworkInitializer
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.annotation.StringRes
 import com.android.internal.telephony.ICarrierConfigLoader
 import com.android.internal.telephony.IBooleanConsumer
 import com.android.internal.telephony.IPhoneSubInfo
@@ -145,23 +146,6 @@ private fun settlePause(millis: Long) = Thread.sleep(millis)
 /** How long a background caller waits for the Shizuku broker to report its result. */
 private const val BROKER_TIMEOUT_SECONDS = 5L
 
-/**
- * One user-visible gate/limitation label.
- *
- * [res] covers the static labels (resolved with [args] for the one formatted
- * label); [text] covers values that are not localizable sentences, such as
- * system property names. UI resolves with [resolve]; logic must never compare
- * against the English text.
- */
-data class GateLabel(
-    @StringRes val res: Int? = null,
-    val text: String? = null,
-    val args: List<String> = emptyList(),
-) {
-    fun resolve(context: Context): String =
-        res?.let { context.getString(it, *args.toTypedArray()) } ?: text.orEmpty()
-}
-
 class CarrierModer(
     private val context: Context,
 ) : Moder() {
@@ -228,7 +212,18 @@ class CarrierModer(
                 ServiceManager.getService(Context.POWER_SERVICE),
             ),
         )
-        power.reboot(false, "Pixel IMS 5G restore", false)
+        power.reboot(false, Localize.tr("Pixel IMS 5G restore"), false)
+    }
+
+    /** Reboots so the modem reloads its firmware files; only called after the user confirms. */
+    fun reboot(reason: String) {
+        val power = IPowerManager.Stub.asInterface(
+            PrivilegeManager.wrapService(
+                Context.POWER_SERVICE,
+                ServiceManager.getService(Context.POWER_SERVICE),
+            ),
+        )
+        power.reboot(false, reason, false)
     }
 }
 
@@ -271,11 +266,11 @@ class SubscriptionModer(
         private const val OEM_RIL_SET_RADIO_NODE_INT = 2
         private const val TENSOR_LTE_CA_ENABLEMENT_NODE = 12300
         private val ROOT_FORCE_REASONS = listOf(
-            0 to GateLabel(res = R.string.root_gate_user),
-            1 to GateLabel(res = R.string.root_gate_power),
-            2 to GateLabel(res = R.string.root_gate_carrier),
-            3 to GateLabel(res = R.string.root_gate_2g_control),
-            4 to GateLabel(res = R.string.root_gate_test),
+            0 to "User",
+            1 to "Power",
+            2 to "Carrier",
+            3 to "2G control",
+            4 to "Test",
         )
         private val ROOT_FORCE_PROPERTIES = listOf(
             "persist.dbg.ims_volte_enable" to "1",
@@ -306,7 +301,7 @@ class SubscriptionModer(
 
     data class NetworkGate(
         val reason: Int,
-        val label: GateLabel,
+        val label: String,
         val mask: Long?,
         val lteAllowed: Boolean,
         val nrAllowed: Boolean,
@@ -334,14 +329,14 @@ class SubscriptionModer(
 
     data class RootForceResult(
         val applied: Boolean,
-        val failedGates: List<GateLabel>,
+        val failedGates: List<String>,
         val report: RootForceReport,
     )
 
     data class ShizukuRegionalResult(
         val applied: Boolean,
-        val failedGates: List<GateLabel>,
-        val limitations: List<GateLabel>,
+        val failedGates: List<String>,
+        val limitations: List<String>,
         val report: RootForceReport,
     )
 
@@ -355,7 +350,7 @@ class SubscriptionModer(
             prefs.edit().putBoolean(EASY_MODE_PREFIX + subscriptionId, false).apply()
             return EasyModeResult(true, getTensorLteCaEnabled())
         }
-        saveChangeSnapshot(R.string.root_snapshot_easy_mode)
+        saveChangeSnapshot(Localize.tr("Enabled VoLTE + LTE CA Easy Mode"))
         if (!prefs.contains(ORIGINAL_CA_PREFIX + subscriptionId)) {
             prefs.edit().putInt(
                 ORIGINAL_CA_PREFIX + subscriptionId,
@@ -382,6 +377,50 @@ class SubscriptionModer(
         return EasyModeResult(applied, caEnabled)
     }
 
+    data class FiveGSettingsResult(
+        val volte: Boolean,
+        val vonr: Boolean?,
+        val nrModes: Boolean,
+        val ltePlusIcon: Boolean,
+        val lteCa: Boolean?,
+    )
+
+    /**
+     * The Android half of Localize.tr("Fix 5G"): VoLTE, VoNR, the LTE+ icon, LTE carrier aggregation and
+     * 5G NSA + SA. Bands and the network-type preference are left as they are. Undo restores
+     * the previous state from the snapshot.
+     */
+    suspend fun applyFiveGSettings(): FiveGSettingsResult {
+        saveChangeSnapshot(Localize.tr("Fix 5G: carrier settings"))
+        val vonrSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        publishBundle {
+            it.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, true)
+            it.putBoolean(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL, true)
+            it.putBoolean(CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL, true)
+            it.putBoolean(CarrierConfigManager.KEY_HIDE_ENHANCED_4G_LTE_BOOL, false)
+            it.putBoolean(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL, false)
+            it.putBoolean(CarrierConfigManager.KEY_SHOW_4G_FOR_LTE_DATA_ICON_BOOL, false)
+            if (vonrSupported) {
+                it.putBoolean(CarrierConfigManager.KEY_VONR_ENABLED_BOOL, true)
+                it.putBoolean(CarrierConfigManager.KEY_VONR_SETTING_VISIBILITY_BOOL, true)
+            }
+            it.putIntArray(
+                CarrierConfigManager.KEY_CARRIER_NR_AVAILABILITIES_INT_ARRAY,
+                intArrayOf(CarrierConfigManager.CARRIER_NR_AVAILABILITY_NSA, CarrierConfigManager.CARRIER_NR_AVAILABILITY_SA),
+            )
+        }
+        val ca = if (getTensorLteCaEnabled() == true) true else setTensorLteCaEnabled(true)
+        restartIMSRegistration()
+        settlePause(750)
+        return FiveGSettingsResult(
+            volte = isVoLteConfigEnabled,
+            vonr = if (vonrSupported) isVoNrConfigEnabled else null,
+            nrModes = nrAvailabilityIndex == 3,
+            ltePlusIcon = !getBooleanValue(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL),
+            lteCa = ca,
+        )
+    }
+
     val radioModeIndex: Int
         get() {
             return context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
@@ -394,7 +433,7 @@ class SubscriptionModer(
         val carrierReason = TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER
         val currentUser = phone.getAllowedNetworkTypesForReason(subscriptionId, userReason)
         val currentCarrier = phone.getAllowedNetworkTypesForReason(subscriptionId, carrierReason)
-        if (recordChange) saveChangeSnapshot(R.string.root_snapshot_radio_profile)
+        if (recordChange) saveChangeSnapshot(Localize.tr("Radio profile changed"))
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
         val originalKey = ORIGINAL_MASK_PREFIX + subscriptionId
         val originalCarrierKey = ORIGINAL_CARRIER_MASK_PREFIX + subscriptionId
@@ -441,12 +480,12 @@ class SubscriptionModer(
         .sorted()
         .toIntArray()
 
-    private fun saveChangeSnapshot(@StringRes actionRes: Int) {
+    private fun saveChangeSnapshot(action: String) {
         val phone = this.loadCachedInterface { telephony }
         val bands = try { getBandSelection() } catch (_: Exception) { BandSelection(intArrayOf(), intArrayOf()) }
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
         prefs.edit()
-            .putInt(LAST_ACTION_PREFIX + subscriptionId, actionRes)
+            .putString(LAST_ACTION_PREFIX + subscriptionId, action)
             .putLong(
                 LAST_USER_MASK_PREFIX + subscriptionId,
                 phone.getAllowedNetworkTypesForReason(subscriptionId, TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER),
@@ -469,19 +508,9 @@ class SubscriptionModer(
             .apply()
     }
 
-    /**
-     * Resource ID of the last recorded change, or null when there is none.
-     * Installs predating resource-ID history stored the English sentence; a
-     * non-integer entry simply yields no migrated history.
-     */
-    @get:StringRes
-    val lastChangeRes: Int?
-        get() {
-            val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
-            return runCatching {
-                prefs.getInt(LAST_ACTION_PREFIX + subscriptionId, -1)
-            }.getOrNull()?.takeIf { it >= 0 }
-        }
+    val lastChangeDescription: String?
+        get() = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
+            .getString(LAST_ACTION_PREFIX + subscriptionId, null)
 
     fun hasCellularService(): Boolean {
         return try {
@@ -609,9 +638,6 @@ class SubscriptionModer(
         val cells: List<CellSnapshot>,
         val cellBandwidthsKhz: List<Int> = emptyList(),
         val cellsScopedToSubscription: Boolean = false,
-        @StringRes val displayTechnologyRes: Int? = null,
-        @StringRes val imsTransportRes: Int? = null,
-        @StringRes val serviceStateRes: Int? = null,
     )
 
     data class CellSnapshot(
@@ -684,7 +710,7 @@ class SubscriptionModer(
         )
         val dataInfo = registration?.dataSpecificInfo
         val servingIdentity = registration?.cellIdentity
-        val cellSnapshots = cells.mapNotNull { cell ->
+        val scannedSnapshots = cells.mapNotNull { cell ->
             when (cell) {
                 is CellInfoLte -> {
                     val identity = cell.cellIdentity
@@ -784,30 +810,27 @@ class SubscriptionModer(
             dataRat == "LTE" && usingCarrierAggregation -> "LTE+"
             else -> dataRat
         }
-        // Null for the dynamic branch: the display site falls back to dataRat.
-        val displayTechnologyRes = when {
-            dataRat == "NR" -> R.string.root_tech_5g_sa
-            dataRat == "LTE" && nrState == 3 -> R.string.root_tech_5g_nsa
-            dataRat == "LTE" && usingCarrierAggregation -> R.string.root_tech_lte_plus
-            else -> null
-        }
-        val imsTransportRes = when (imsTechnology) {
-            0 -> R.string.root_ims_transport_lte
-            1 -> R.string.root_ims_transport_iwlan
-            2 -> R.string.root_ims_transport_cross_sim
-            3 -> R.string.root_ims_transport_nr
-            else -> if (imsRegistered) {
-                R.string.root_ims_transport_hidden
+        // The cell scan sometimes omits CQI, RSSI or timing advance for the serving LTE cell
+        // while Android's live signal report still has them; fill only those gaps from it.
+        val liveLte = runCatching {
+            context.getSystemService(TelephonyManager::class.java)
+                ?.createForSubscriptionId(subscriptionId)
+                ?.signalStrength
+                ?.getCellSignalStrengths(CellSignalStrengthLte::class.java)
+                ?.firstOrNull()
+        }.getOrNull()
+        val cellSnapshots = scannedSnapshots.map { snapshot ->
+            if (liveLte == null || snapshot.type != "LTE" || !snapshot.registered) {
+                snapshot
             } else {
-                R.string.root_ims_transport_not_registered
+                snapshot.copy(
+                    rssi = snapshot.rssi ?: liveLte.rssi.validSignalValue(),
+                    cqi = snapshot.cqi ?: liveLte.cqi.validSignalValue(),
+                    timingAdvance = snapshot.timingAdvance?.takeIf { it > 0 }
+                        ?: liveLte.timingAdvance.validSignalValue()?.takeIf { it > 0 }
+                        ?: snapshot.timingAdvance,
+                )
             }
-        }
-        val serviceStateRes = when (state?.state) {
-            ServiceState.STATE_IN_SERVICE -> R.string.root_service_in_service
-            ServiceState.STATE_EMERGENCY_ONLY -> R.string.root_service_emergency_only
-            ServiceState.STATE_OUT_OF_SERVICE -> R.string.root_service_out_of_service
-            ServiceState.STATE_POWER_OFF -> R.string.root_service_radio_off
-            else -> R.string.root_service_unknown
         }
         return RadioDiagnostics(
             lteBands = lteCells.flatMap {
@@ -840,7 +863,6 @@ class SubscriptionModer(
                 ?: intArrayOf(),
             dataRat = dataRat,
             displayTechnology = displayTechnology,
-            displayTechnologyRes = displayTechnologyRes,
             usingCarrierAggregation = usingCarrierAggregation,
             nrState = nrState,
             nrAvailable = dataInfo?.isNrAvailable,
@@ -852,17 +874,15 @@ class SubscriptionModer(
                 1 -> "IWLAN"
                 2 -> "Cross-SIM"
                 3 -> "NR"
-                else -> if (imsRegistered) "Registered (transport hidden)" else "Not registered"
+                else -> if (imsRegistered) Localize.tr("Registered (transport hidden)") else Localize.tr("Not registered")
             },
-            imsTransportRes = imsTransportRes,
             serviceState = when (state?.state) {
-                ServiceState.STATE_IN_SERVICE -> "In service"
-                ServiceState.STATE_EMERGENCY_ONLY -> "Emergency only"
-                ServiceState.STATE_OUT_OF_SERVICE -> "Out of service"
-                ServiceState.STATE_POWER_OFF -> "Radio off"
+                ServiceState.STATE_IN_SERVICE -> Localize.tr("In service")
+                ServiceState.STATE_EMERGENCY_ONLY -> Localize.tr("Emergency only")
+                ServiceState.STATE_OUT_OF_SERVICE -> Localize.tr("Out of service")
+                ServiceState.STATE_POWER_OFF -> Localize.tr("Radio off")
                 else -> "Unknown"
             },
-            serviceStateRes = serviceStateRes,
             operatorName = runCatching { state?.operatorAlphaLong.orEmpty() }.getOrDefault(""),
             operatorNumeric = runCatching { state?.operatorNumeric.orEmpty() }.getOrDefault(""),
             roaming = state?.roaming,
@@ -944,7 +964,7 @@ class SubscriptionModer(
      */
     suspend fun applyRootForce(): RootForceResult {
         check(PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
-            "Root Force requires the UID 0 backend"
+            Localize.tr("Root Force requires the UID 0 backend")
         }
         val phone = this.loadCachedInterface { telephony }
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
@@ -972,7 +992,7 @@ class SubscriptionModer(
             editor.apply()
         }
 
-        val failedGates = mutableListOf<GateLabel>()
+        val failedGates = mutableListOf<String>()
         val requiredTypes =
             TelephonyManager.NETWORK_TYPE_BITMASK_LTE or TelephonyManager.NETWORK_TYPE_BITMASK_NR
         ROOT_FORCE_REASONS.forEach { (reason, label) ->
@@ -985,13 +1005,13 @@ class SubscriptionModer(
             if (!accepted) failedGates += label
         }
         runCatching { setBandSelectionInternal(intArrayOf(), intArrayOf()) }
-            .onFailure { failedGates += GateLabel(res = R.string.root_gate_auto_bands) }
+            .onFailure { failedGates += Localize.tr("Automatic bands") }
         (ROOT_FORCE_PROPERTIES + ("persist.radio.is_vonr_enabled_$simSlotIndex" to "true")).forEach { (name, value) ->
-            if (!PrivilegeManager.setRootSystemProperty(name, value)) failedGates += GateLabel(text = name)
+            if (!PrivilegeManager.setRootSystemProperty(name, value)) failedGates += name
         }
         // resetIms can reload carrier state on recent Android builds, so restart first and publish
         // the force override afterwards.
-        runCatching { restartIMSRegistration() }.onFailure { failedGates += GateLabel(res = R.string.root_gate_ims_restart) }
+        runCatching { restartIMSRegistration() }.onFailure { failedGates += Localize.tr("IMS restart") }
         runCatching {
             publishBundle(persistForRoot = false) {
                 it.putIntArray(
@@ -1009,7 +1029,7 @@ class SubscriptionModer(
                 it.putBoolean(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL, false)
                 it.putBoolean(CarrierConfigManager.KEY_SHOW_4G_FOR_LTE_DATA_ICON_BOOL, false)
             }
-        }.onFailure { failedGates += GateLabel(res = R.string.root_gate_carrier_config) }
+        }.onFailure { failedGates += Localize.tr("Carrier configuration") }
         settlePause(1_500)
         // CarrierConfig changes may cause Phone to recompute the carrier reason. Reassert every
         // readable reason after the broadcast, then verify the actual intersection below.
@@ -1085,7 +1105,7 @@ class SubscriptionModer(
     }
 
     fun requestNsaOnly(): Boolean {
-        saveChangeSnapshot(R.string.root_snapshot_forced_nsa)
+        saveChangeSnapshot(Localize.tr("Forced NSA (LTE + NR)"))
         rememberOriginalNrAvailability()
         updateCarrierConfig(
             CarrierConfigManager.KEY_CARRIER_NR_AVAILABILITIES_INT_ARRAY,
@@ -1095,7 +1115,7 @@ class SubscriptionModer(
     }
 
     fun requestSaOnly(): Boolean {
-        saveChangeSnapshot(R.string.root_snapshot_forced_sa)
+        saveChangeSnapshot(Localize.tr("Forced SA (NR only)"))
         rememberOriginalNrAvailability()
         updateCarrierConfig(
             CarrierConfigManager.KEY_CARRIER_NR_AVAILABILITIES_INT_ARRAY,
@@ -1105,7 +1125,7 @@ class SubscriptionModer(
     }
 
     fun requestAutomaticRadio(): Boolean {
-        saveChangeSnapshot(R.string.root_snapshot_auto_radio)
+        saveChangeSnapshot(Localize.tr("Restored automatic radio selection"))
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
         val key = ORIGINAL_NR_AVAIL_PREFIX + subscriptionId
         if (prefs.contains(key)) {
@@ -1178,11 +1198,8 @@ class SubscriptionModer(
         nrBands: IntArray,
     ): Boolean {
         saveChangeSnapshot(
-            if (lteBands.isEmpty() && nrBands.isEmpty()) {
-                R.string.root_snapshot_auto_bands
-            } else {
-                R.string.root_snapshot_restricted_bands
-            },
+            if (lteBands.isEmpty() && nrBands.isEmpty()) Localize.tr("Restored automatic band selection")
+            else Localize.tr("Restricted LTE/NR bands"),
         )
         return setBandSelectionInternal(lteBands, nrBands)
     }
@@ -1321,7 +1338,7 @@ class SubscriptionModer(
      */
     fun applyRootVoWifiRepair(): RootVoWifiStatus {
         check(PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
-            "Root mode is required for the VoWiFi repair."
+            Localize.tr("Root mode is required for the VoWiFi repair.")
         }
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
         val snapshotKey = ROOT_VOWIFI_CONFIG_SNAPSHOT_PREFIX + subscriptionId
@@ -1362,7 +1379,7 @@ class SubscriptionModer(
 
     fun restoreRootVoWifiRepair(): RootVoWifiStatus {
         check(PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
-            "Root mode is required for the VoWiFi restore."
+            Localize.tr("Root mode is required for the VoWiFi restore.")
         }
         val status = PrivilegeManager.restoreRootVoWifiRepair(subscriptionId)
         if (status.operationSucceeded) {
@@ -1406,11 +1423,11 @@ class SubscriptionModer(
      */
     suspend fun applyShizukuRegionalCompatibility(): ShizukuRegionalResult {
         check(PrivilegeManager.activeMode == PrivilegeMode.SHIZUKU) {
-            "The Shizuku regional profile requires Shizuku mode"
+            Localize.tr("The Shizuku regional profile requires Shizuku mode")
         }
-        saveChangeSnapshot(R.string.root_snapshot_shizuku_regional)
-        val failed = mutableListOf<GateLabel>()
-        val limitations = mutableListOf<GateLabel>()
+        saveChangeSnapshot(Localize.tr("Applied Shizuku regional 5G profile"))
+        val failed = mutableListOf<String>()
+        val limitations = mutableListOf<String>()
         val phone = this.loadCachedInterface { telephony }
         val requiredTypes =
             TelephonyManager.NETWORK_TYPE_BITMASK_LTE or TelephonyManager.NETWORK_TYPE_BITMASK_NR
@@ -1424,10 +1441,10 @@ class SubscriptionModer(
             Log.i(TAG, "Automatic band reset is unavailable; preserving the current selection", it)
         }.getOrDefault(false)
         if (!automaticBandsRestored) {
-            limitations += GateLabel(res = R.string.root_limit_auto_bands_unchanged)
+            limitations += Localize.tr("Automatic bands unchanged (modem API unavailable)")
         }
         if (!runCatching { setRadioMode(1, recordChange = false) }.getOrDefault(false)) {
-            failed += GateLabel(res = R.string.root_gate_lte_nr_policy)
+            failed += Localize.tr("LTE + NR allowed-network policy")
         }
         val endcControlAvailable = runCatching {
             phone.isRadioInterfaceCapabilitySupported(
@@ -1442,22 +1459,19 @@ class SubscriptionModer(
                 )
             }.getOrNull()
             if (endcResult != TelephonyManager.ENABLE_NR_DUAL_CONNECTIVITY_SUCCESS) {
-                failed += GateLabel(
-                    res = R.string.root_gate_endc_control_result,
-                    args = listOf(endcResult?.toString() ?: "unreadable"),
-                )
+                failed += "EN-DC control (result ${endcResult ?: "unreadable"})"
             } else {
                 settlePause(500)
                 if (!runCatching { phone.isNrDualConnectivityEnabled(subscriptionId) }.getOrDefault(false)) {
-                    failed += GateLabel(res = R.string.root_gate_endc_not_persisted)
+                    failed += Localize.tr("EN-DC enablement did not persist")
                 }
             }
         } else if (endcControlAvailable == false) {
             Log.i(TAG, "The modem HAL does not expose configurable NR dual connectivity")
         } else {
-            failed += GateLabel(res = R.string.root_gate_endc_status)
+            failed += Localize.tr("EN-DC control status")
         }
-        runCatching { restartIMSRegistration() }.onFailure { failed += GateLabel(res = R.string.root_gate_ims_restart) }
+        runCatching { restartIMSRegistration() }.onFailure { failed += Localize.tr("IMS restart") }
         runCatching {
             publishBundle {
                 it.putIntArray(
@@ -1481,14 +1495,12 @@ class SubscriptionModer(
                 it.putBoolean(CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL, true)
                 it.putBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL, true)
             }
-        }.onFailure { failed += GateLabel(res = R.string.root_gate_carrier_config) }
+        }.onFailure { failed += Localize.tr("Carrier configuration") }
 
         settlePause(1_250)
         listOf(
-            TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER to
-                GateLabel(res = R.string.root_gate_user_policy),
-            TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER to
-                GateLabel(res = R.string.root_gate_carrier_policy),
+            TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER to Localize.tr("User network policy"),
+            TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER to Localize.tr("Carrier network policy"),
         ).forEach { (reason, label) ->
             val current = runCatching { phone.getAllowedNetworkTypesForReason(subscriptionId, reason) }
                 .getOrNull() ?: return@forEach
@@ -1621,7 +1633,7 @@ class SubscriptionModer(
         arg.putInt("moder_subId", subscriptionId)
 
         // startInstrumentation returns before the broker has run, so a read-back
-        // straight after it raced the write and reported "did not accept" (#14).
+        // straight after it raced the write and reported Localize.tr("did not accept") (#14).
         // The watcher lets callers off the main thread wait for the real result.
         val finished = CountDownLatch(1)
         val brokerError = AtomicReference<String?>(null)
@@ -1675,7 +1687,7 @@ class SubscriptionModer(
     ) {
         val delta = Bundle()
         fn(delta)
-        // Root always keeps a profile; Shizuku only when "reapply after reboot" is on.
+        // Root always keeps a profile; Shizuku only when Localize.tr("reapply after reboot") is on.
         if (
             PrivilegeManager.activeMode == PrivilegeMode.ROOT ||
             (persistForRoot && ShizukuBootReapply.isEnabled(context))

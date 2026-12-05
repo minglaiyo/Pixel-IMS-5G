@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
 import android.app.StatusBarManager
@@ -8,6 +9,7 @@ import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,11 +32,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import dev.bluehouse.enablevolte.components.IosColors
+import dev.bluehouse.enablevolte.components.IconTile
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.Icons
+import dev.bluehouse.enablevolte.components.IconDot
+import dev.bluehouse.enablevolte.components.Chevron
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import dev.bluehouse.enablevolte.components.ClearSwitch
+import dev.bluehouse.enablevolte.components.GroupCard
+import dev.bluehouse.enablevolte.components.GroupDivider
+import dev.bluehouse.enablevolte.components.GroupLabel
+import dev.bluehouse.enablevolte.components.ListRow
+import dev.bluehouse.enablevolte.components.NoteBox
+import dev.bluehouse.enablevolte.components.PageTitle
+import dev.bluehouse.enablevolte.components.PrimaryPillButton
+import dev.bluehouse.enablevolte.components.StatusTone
+import dev.bluehouse.enablevolte.components.TonalPillButton
+import dev.bluehouse.enablevolte.components.BottomBarSpacer
+import dev.bluehouse.enablevolte.components.PageEnd
+import dev.bluehouse.enablevolte.components.Segments
 import dev.bluehouse.enablevolte.BooleanControl
 import dev.bluehouse.enablevolte.ConfigControls
 import dev.bluehouse.enablevolte.ConfigUiState
@@ -66,11 +91,11 @@ private fun SectionPanel(
     rows: List<@Composable () -> Unit>,
 ) {
     if (rows.isEmpty()) return
-    HeaderText(text = title)
-    PanelGroup {
+    GroupLabel(text = title, modifier = Modifier.padding(top = 8.dp))
+    GroupCard {
         rows.forEachIndexed { index, row ->
             if (index > 0) {
-                RowDivider()
+                GroupDivider()
             }
             row()
         }
@@ -82,6 +107,7 @@ private fun SectionPanel(
 fun Config(
     navController: NavController,
     subId: Int,
+    header: (@Composable ColumnScope.(onRefresh: () -> Unit) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val viewModel: ConfigViewModel =
@@ -111,7 +137,7 @@ fun Config(
                     toggled = state.value ?: false,
                     minSdk = control.minSdk,
                     busy = state.isBusy,
-                    error = if (state.hasFailed) (state.messageRes?.let { stringResource(it) } ?: state.message) else null,
+                    error = if (state.hasFailed) state.message else null,
                 ) { requested -> viewModel.toggle(control, requested) }
             }
         }
@@ -131,17 +157,17 @@ fun Config(
     val spnLabels = arrayOf(
         "%s".format(carrierName),
         "%s Wi-Fi Calling".format(carrierName),
-        "WLAN Call",
+        Localize.tr("WLAN Call"),
         "%s WLAN Call".format(carrierName),
         "%s Wi-Fi".format(carrierName),
         "WiFi Calling | %s".format(carrierName),
         "%s VoWifi".format(carrierName),
-        "Wi-Fi Calling",
+        Localize.tr("Wi-Fi Calling"),
         "Wi-Fi",
-        "WiFi Calling",
+        Localize.tr("WiFi Calling"),
         "VoWifi",
         "%s WiFi Calling".format(carrierName),
-        "WiFi Call",
+        Localize.tr("WiFi Call"),
     )
 
     val nrLabel = stringResource(R.string.nr_architecture)
@@ -149,16 +175,34 @@ fun Config(
     val radioWarning = stringResource(R.string.radio_warning)
     val spnLabel = stringResource(R.string.wi_fi_calling_carrier_name_format)
     val userAgentLabel = stringResource(R.string.user_agent)
+    val bandsLabel = stringResource(R.string.bands)
 
     val networkRows = listOfNotNull<@Composable () -> Unit>(
         {
-            RadioSelectPropertyView(
-                label = nrLabel,
-                values = nrLabels,
-                selectedIndex = ui.nrAvailability.value ?: 0,
-                busy = ui.nrAvailability.isBusy,
-                error = if (ui.nrAvailability.hasFailed) (ui.nrAvailability.messageRes?.let { stringResource(it) } ?: ui.nrAvailability.message) else null,
-            ) { viewModel.setNrAvailability(it) }
+            // The concept's inline segments: Off / NSA / SA / NSA + SA.
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(nrLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (ui.nrAvailability.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                }
+                Segments(
+                    options = listOf("Off", "NSA", "SA", "NSA + SA"),
+                    selectedIndex = ui.nrAvailability.value ?: 0,
+                    onSelect = { viewModel.setNrAvailability(it) },
+                    enabled = !ui.nrAvailability.isBusy,
+                )
+                Text(
+                    nrLabels.getOrNull(ui.nrAvailability.value ?: 0).orEmpty(),
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (ui.nrAvailability.hasFailed) {
+                    Text(ui.nrAvailability.message.orEmpty(), fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error)
+                }
+            }
         },
         {
             RadioSelectPropertyView(
@@ -166,10 +210,10 @@ fun Config(
                 values = radioLabels,
                 selectedIndex = ui.radioMode.value ?: 0,
                 busy = ui.radioMode.isBusy,
-                error = if (ui.radioMode.hasFailed) (ui.radioMode.messageRes?.let { stringResource(it) } ?: ui.radioMode.message) else null,
+                error = if (ui.radioMode.hasFailed) ui.radioMode.message else null,
             ) { viewModel.setRadioMode(it) }
         },
-        { ClickablePropertyView(label = radioWarning, value = "") },
+        { NoteBox(radioWarning, StatusTone.WARNING, Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) },
         toggleRow(stringResource(R.string.enable_enhanced_4g_lte_plus), ConfigControls.FOUR_G_PLUS),
         toggleRow(stringResource(R.string.allow_adding_apns), ConfigControls.ALLOW_ADDING_APNS),
     )
@@ -198,7 +242,7 @@ fun Config(
                 values = spnLabels,
                 selectedIndex = ui.wfcSpnFormat.value ?: 0,
                 busy = ui.wfcSpnFormat.isBusy,
-                error = if (ui.wfcSpnFormat.hasFailed) (ui.wfcSpnFormat.messageRes?.let { stringResource(it) } ?: ui.wfcSpnFormat.message) else null,
+                error = if (ui.wfcSpnFormat.hasFailed) ui.wfcSpnFormat.message else null,
             ) { viewModel.setWfcSpnFormat(it) }
         },
     )
@@ -211,45 +255,34 @@ fun Config(
         toggleRow(stringResource(R.string.show_ims_status_in_sim_status), ConfigControls.SHOW_IMS_IN_SIM_INFO),
     )
 
-    Column(modifier = Modifier.padding(horizontal = 16.dp).verticalScroll(scrollState)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = {}, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.sim_config))
-            }
-            OutlinedButton(onClick = { navController.navigate("bands/$subId") }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.bands))
-            }
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp).verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (header != null) {
+            header { viewModel.load() }
+        } else {
+            PageTitle(stringResource(R.string.sim_config))
         }
-        Text(
+        NoteBox(
             text = stringResource(
                 if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
                     R.string.root_sim_config_persistence
                 } else {
                     R.string.shizuku_sim_config_persistence
                 },
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 12.dp),
+            ) + "\n" + stringResource(R.string.controls_safety_note),
+            tone = StatusTone.WARNING,
         )
 
         if (PrivilegeManager.activeMode == PrivilegeMode.SHIZUKU) {
             var reapplyOnBoot by remember { mutableStateOf(ShizukuBootReapply.isEnabled(context)) }
-            Panel(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.shizuku_reapply_on_boot), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.shizuku_reapply_on_boot_summary),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(
+            GroupCard(Modifier.padding(top = 6.dp)) {
+                ListRow(
+                    title = stringResource(R.string.shizuku_reapply_on_boot),
+                    subtitle = stringResource(R.string.shizuku_reapply_on_boot_summary),
+                ) {
+                    ClearSwitch(
                         checked = reapplyOnBoot,
                         onCheckedChange = {
                             reapplyOnBoot = it
@@ -260,11 +293,20 @@ fun Config(
             }
         }
 
-        SectionPanel(title = stringResource(R.string.config_section_network), rows = networkRows)
+        GroupCard(Modifier.padding(top = 4.dp)) {
+            ListRow(
+                bandsLabel,
+                subtitle = Localize.tr("Choose the LTE and 5G bands this SIM may use"),
+                onClick = { navController.navigate("bands/$subId") },
+                leading = { IconTile(Icons.Rounded.SignalCellularAlt, IosColors.green) },
+            ) { Chevron() }
+        }
+
         SectionPanel(title = stringResource(R.string.config_section_calling), rows = callingRows)
+        SectionPanel(title = stringResource(R.string.config_section_network), rows = networkRows)
 
         if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
-            HeaderText(text = stringResource(R.string.root_vowifi_repair_title))
+            GroupLabel(text = stringResource(R.string.root_vowifi_repair_title), modifier = Modifier.padding(top = 8.dp))
             RootVoWifiPanel(ui = ui, viewModel = viewModel)
         }
 
@@ -321,14 +363,14 @@ fun Config(
         SectionPanel(
             title = stringResource(R.string.miscellaneous),
             rows = listOf(
-                { ClickablePropertyView(label = resetLabel, value = resetValue) { viewModel.resetAll() } },
+                { ListRow(resetLabel, subtitle = resetValue, titleColor = MaterialTheme.colorScheme.error, onClick = { viewModel.resetAll() }) },
                 { ClickablePropertyView(label = expertLabel, value = "") { navController.navigate("config/$subId/edit") } },
                 { ClickablePropertyView(label = dumpLabel, value = "") { navController.navigate("config/$subId/dump") } },
                 { ClickablePropertyView(label = restartLabel, value = "") { viewModel.restartIms() } },
             ),
         )
 
-        Spacer(Modifier.height(28.dp))
+        PageEnd()
     }
 }
 
@@ -360,19 +402,18 @@ private fun RootVoWifiPanel(
                 Text(
                     stringResource(
                         R.string.root_vowifi_status,
-                        if (status.settingEnabled) stringResource(R.string.enabled) else stringResource(R.string.disabled),
-                        stringResource(status.modeLabel),
-                        stringResource(status.registrationLabel),
-                        stringResource(status.transportLabel),
-                        if (status.wifiState == 3) stringResource(R.string.config_wifi_state_on) else stringResource(R.string.config_wifi_state_off),
+                        if (status.settingEnabled) "Enabled" else "Disabled",
+                        status.modeLabel,
+                        status.registrationLabel,
+                        status.transportLabel,
+                        if (status.wifiState == 3) "On" else "Off",
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                val vowifiMessage = status.messageRes?.let { stringResource(it) } ?: status.message
-                if (vowifiMessage.isNotBlank()) {
+                if (status.message.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        vowifiMessage,
+                        status.message,
                         color = if (status.operationSucceeded) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -381,10 +422,9 @@ private fun RootVoWifiPanel(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                val vowifiFailure = status.failureReasonRes?.let { stringResource(it) }.orEmpty()
-                if (vowifiFailure.isNotBlank() && !status.isVoWifiActive) {
+                if (status.failureReason.isNotBlank() && !status.isVoWifiActive) {
                     Spacer(Modifier.height(8.dp))
-                    Text(vowifiFailure, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(status.failureReason, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -398,18 +438,12 @@ private fun RootVoWifiPanel(
                 CircularProgressIndicator()
             } else {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.applyRootVoWifiRepair() }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.root_vowifi_apply))
-                    }
-                    OutlinedButton(onClick = { viewModel.refreshRootVoWifi() }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.refresh))
-                    }
+                    PrimaryPillButton(stringResource(R.string.root_vowifi_apply), { viewModel.applyRootVoWifiRepair() }, Modifier.weight(1f))
+                    TonalPillButton(stringResource(R.string.refresh), { viewModel.refreshRootVoWifi() }, Modifier.weight(1f))
                 }
                 if (status?.snapshotAvailable == true) {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { viewModel.restoreRootVoWifiRepair() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.root_vowifi_restore))
-                    }
+                    TonalPillButton(stringResource(R.string.root_vowifi_restore), { viewModel.restoreRootVoWifiRepair() }, Modifier.fillMaxWidth())
                 }
             }
         }

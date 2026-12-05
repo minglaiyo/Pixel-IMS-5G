@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte.pages
+import dev.bluehouse.enablevolte.Localize
 
 import android.Manifest
 import android.content.Context
@@ -13,7 +14,6 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,12 +68,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class MonitorSection(@StringRes val labelRes: Int) {
-    LIVE(R.string.monitor_section_live),
-    ATTACH(R.string.monitor_section_attach),
-    RADIO(R.string.monitor_section_radio),
-    CONFIG(R.string.monitor_section_config),
-    CAPABILITIES(R.string.monitor_section_capabilities),
+private enum class MonitorSection(val label: String) {
+    LIVE("Live"),
+    ATTACH("5G attach trace"),
+    RADIO("PCC / SCC"),
+    CONFIG("CarrierConfig diff"),
+    CAPABILITIES(Localize.tr("NR capabilities")),
 }
 
 @Suppress("ktlint:standard:function-naming")
@@ -100,8 +100,8 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
             isolationMessage = context.getString(R.string.mobile_only_disabling_wifi)
             val result = withContext(Dispatchers.IO) { MobileRadioIsolation.begin() }
             isolationSession = result.session
-            isolationMessage = result.messageRes?.let { context.getString(it) } ?: result.message
-            if (!result.active) isolationError = result.messageRes?.let { context.getString(it) } ?: result.message
+            isolationMessage = result.message
+            if (!result.active) isolationError = result.message
         }
     }
     OnLifecycleEvent { _, event ->
@@ -185,7 +185,7 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
                     FilterChip(
                         selected = section == it,
                         onClick = { section = it },
-                        label = { Text(stringResource(it.labelRes)) },
+                        label = { Text(it.label) },
                     )
                 }
             }
@@ -213,6 +213,7 @@ private fun PhysicalChannelsPage() {
             loading = true
             val result = withContext(Dispatchers.IO) {
                 PrivilegeManager.getRootTelephonyDiagnostic("physical")
+                    ?: Localize.tr("Root telephony service is unavailable.")
             }
             output = result ?: context.getString(R.string.monitor_physical_service_unavailable)
             loading = false
@@ -226,12 +227,13 @@ private fun PhysicalChannelsPage() {
     ) {
         HeaderText(stringResource(R.string.monitor_physical_title))
         Text(
-            stringResource(R.string.monitor_physical_intro),
+            Localize.tr("Root mode reads Android’s active PhysicalChannelConfig list: primary/secondary status, ") +
+                Localize.tr("RAT, band, PCI, channel, bandwidth, and frequency. Entries cover all active modems."),
             style = MaterialTheme.typography.bodySmall,
         )
         if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
             Button(enabled = !loading, onClick = { capture() }) {
-                Text(stringResource(if (loading) R.string.monitor_physical_reading else R.string.monitor_physical_refresh))
+                Text(if (loading) Localize.tr("Reading physical channels…") else Localize.tr("Refresh physical channels"))
             }
             output?.lineSequence()?.filter { it.isNotBlank() }?.forEachIndexed { index, line ->
                 Panel(Modifier.fillMaxWidth()) {
@@ -249,13 +251,15 @@ private fun PhysicalChannelsPage() {
         } else {
             Panel(Modifier.fillMaxWidth()) {
                 Text(
-                    stringResource(R.string.monitor_physical_root_required),
+                    "Root required. Shizuku cannot read READ_PRECISE_PHONE_STATE physical-channel " +
+                        Localize.tr("internals on current Tensor Pixel builds."),
                     modifier = Modifier.padding(16.dp),
                 )
             }
         }
         Text(
-            stringResource(R.string.monitor_physical_ca_note),
+            Localize.tr("Carrier aggregation is confirmed when at least one SecondaryServing LTE channel appears. ") +
+                Localize.tr("NSA is confirmed only when an NR SecondaryServing channel or NR connected state appears."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -326,8 +330,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
     }
     var radio by remember { mutableStateOf<SubscriptionModer.RadioDiagnostics?>(null) }
     var report by remember { mutableStateOf<SubscriptionModer.RootForceReport?>(null) }
-    var registryState by remember { mutableStateOf(context.getString(R.string.monitortrace_waiting_permission)) }
-    var registryActive by remember { mutableStateOf(false) }
+    var registryState by remember { mutableStateOf(Localize.tr("Waiting for monitoring permission")) }
     var events by remember { mutableStateOf(emptyList<RegistryEvent>()) }
     var rootEvidence by remember { mutableStateOf<String?>(null) }
     var rootCaptureRunning by remember { mutableStateOf(false) }
@@ -357,11 +360,9 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             }
             runCatching {
                 manager.registerTelephonyCallback(context.mainExecutor, callback)
-                registryState = context.getString(R.string.monitortrace_active)
-                registryActive = true
+                registryState = "Active — Android TelephonyRegistry callbacks"
             }.onFailure {
-                registryState = context.getString(R.string.monitortrace_unavailable, it.message ?: it.javaClass.simpleName)
-                registryActive = false
+                registryState = "Unavailable: ${it.message ?: it.javaClass.simpleName}"
             }
             onDispose { runCatching { manager.unregisterTelephonyCallback(callback) } }
         }
@@ -397,23 +398,23 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
 
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.monitortrace_callback_sources), style = MaterialTheme.typography.titleMedium)
-                DiagnosticRow("TelephonyRegistry", registryState, registryActive)
+                Text(Localize.tr("Callback sources"), style = MaterialTheme.typography.titleMedium)
+                DiagnosticRow("TelephonyRegistry", registryState, registryState.startsWith("Active"))
                 DiagnosticRow(
                     "ServiceStateTracker",
                     if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
-                        stringResource(R.string.monitortrace_root_snapshot)
+                        Localize.tr("Root snapshot available; direct phone-process hook is not used")
                     } else {
-                        stringResource(R.string.monitortrace_root_required_phone)
+                        Localize.tr("Root required for phone-process internals")
                     },
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT,
                 )
                 DiagnosticRow(
                     "NetworkRegistrationManager",
                     if (PrivilegeManager.activeMode == PrivilegeMode.ROOT) {
-                        stringResource(R.string.monitortrace_root_dumpsys)
+                        Localize.tr("Root dumpsys/radio evidence available")
                     } else {
-                        stringResource(R.string.monitortrace_shizuku_only)
+                        Localize.tr("Shizuku exposes framework registration state only; root required for internals")
                     },
                     PrivilegeManager.activeMode == PrivilegeMode.ROOT,
                 )
@@ -422,7 +423,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
                         permissionLauncher.launch(
                             arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION),
                         )
-                    }) { Text(stringResource(R.string.monitortrace_allow_callbacks)) }
+                    }) { Text(Localize.tr("Allow live monitoring callbacks")) }
                 }
             }
         }
@@ -435,20 +436,21 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             val reason = attachReason(context, current, carrierNr, localNrOpen)
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(stringResource(R.string.monitortrace_sequence_title), style = MaterialTheme.typography.titleMedium)
-                    TraceStep(stringResource(R.string.monitortrace_step_lte), current.serviceState == "In service" && current.dataRat in setOf("LTE", "NR"))
-                    TraceStep(stringResource(R.string.monitortrace_step_ims), current.imsRegistered)
-                    TraceStep(stringResource(R.string.monitortrace_step_carrier_nr), carrierNr)
-                    TraceStep(stringResource(R.string.monitortrace_step_gates), localNrOpen)
-                    TraceStep(stringResource(R.string.monitortrace_step_nr_available), current.nrAvailable == true)
-                    TraceStep(stringResource(R.string.monitortrace_step_dcnr), current.dcNrRestricted == false)
-                    TraceStep(stringResource(R.string.monitortrace_step_endc), current.endcAvailable == true)
-                    TraceStep(stringResource(R.string.monitortrace_step_nr_neighbor), current.nrBands.isNotEmpty())
-                    TraceStep(stringResource(R.string.monitortrace_step_nsa_connected), nsaConnected)
-                    Text(stringResource(R.string.monitortrace_diagnosis_title), style = MaterialTheme.typography.titleSmall)
+                    Text(Localize.tr("Live attach sequence"), style = MaterialTheme.typography.titleMedium)
+                    TraceStep(Localize.tr("LTE registered"), current.serviceState == Localize.tr("In service") && current.dataRat in setOf("LTE", "NR"))
+                    TraceStep(Localize.tr("IMS registered"), current.imsRegistered)
+                    TraceStep(Localize.tr("CarrierConfig allows NR"), carrierNr)
+                    TraceStep(Localize.tr("Allowed-network NR gates open"), localNrOpen)
+                    TraceStep(Localize.tr("Network reports NR available"), current.nrAvailable == true)
+                    TraceStep(Localize.tr("DCNR unrestricted"), current.dcNrRestricted == false)
+                    TraceStep(Localize.tr("Serving registration reports EN-DC"), current.endcAvailable == true)
+                    TraceStep(Localize.tr("NR neighbor exposed by Android"), current.nrBands.isNotEmpty())
+                    TraceStep(Localize.tr("NSA secondary-cell group connected"), nsaConnected)
+                    Text(Localize.tr("Current diagnosis"), style = MaterialTheme.typography.titleSmall)
                     Text(reason, color = if (nsaConnected) statusToneColor(StatusTone.SUCCESS) else MaterialTheme.colorScheme.error)
                     Text(
-                        stringResource(R.string.monitortrace_rrc_note),
+                        Localize.tr("Android does not expose the RRC SCG request/reject cause through public APIs. ") +
+                            Localize.tr("A network rejection is only reported when root radio evidence contains one."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -458,7 +460,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
 
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.monitortrace_root_evidence_title), style = MaterialTheme.typography.titleMedium)
+                Text(Localize.tr("Root attach evidence"), style = MaterialTheme.typography.titleMedium)
                 if (PrivilegeManager.activeMode == PrivilegeMode.ROOT && PrivilegeManager.isRootReady()) {
                     Button(
                         enabled = !rootCaptureRunning,
@@ -470,19 +472,20 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
                                         "[$it]\n" +
                                             PrivilegeManager.getRootTelephonyDiagnostic(it)
                                                 .orEmpty()
-                                                .ifBlank { context.getString(R.string.monitortrace_no_events) }
+                                                .ifBlank { Localize.tr("No matching events") }
                                     }
                                 }
                                 rootCaptureRunning = false
                             }
                         }
                     ) {
-                        Text(stringResource(if (rootCaptureRunning) R.string.monitortrace_capturing else R.string.monitortrace_capture))
+                        Text(if (rootCaptureRunning) "Capturing…" else Localize.tr("Capture sanitized root evidence"))
                     }
                     rootEvidence?.let { Text(it.take(12_000), style = NumericSmallTextStyle) }
                 } else {
                     Text(
-                        stringResource(R.string.monitortrace_root_not_available),
+                        Localize.tr("Not available in Shizuku mode. Switch the app to Root mode to read sanitized ") +
+                            Localize.tr("TelephonyRegistry, phone-service, and radio-log evidence."),
                     )
                 }
             }
@@ -491,7 +494,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
         if (events.isNotEmpty()) {
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(stringResource(R.string.monitortrace_event_log_title), style = MaterialTheme.typography.titleMedium)
+                    Text(Localize.tr("TelephonyRegistry event log"), style = MaterialTheme.typography.titleMedium)
                     events.forEach { Text("${it.time}  ${it.text}", style = NumericSmallTextStyle) }
                 }
             }
@@ -505,17 +508,18 @@ private fun attachReason(
     carrierNr: Boolean,
     localNrOpen: Boolean,
 ): String = when {
-    radio.dataRat == "NR" -> context.getString(R.string.monitortrace_reason_sa)
-    radio.displayTechnology == "5G NSA" || radio.nrState == 3 -> context.getString(R.string.monitortrace_reason_nsa)
-    !carrierNr -> context.getString(R.string.monitortrace_reason_carrier_nr)
-    !localNrOpen -> context.getString(R.string.monitortrace_reason_gates)
-    radio.dcNrRestricted == true -> context.getString(R.string.monitortrace_reason_dcnr)
+    radio.dataRat == "NR" -> "5G SA is registered."
+    radio.displayTechnology == "5G NSA" || radio.nrState == 3 -> "5G NSA is connected; SCG addition succeeded."
+    !carrierNr -> Localize.tr("CarrierConfig disables NR modes on this subscription.")
+    !localNrOpen -> Localize.tr("One or more Android allowed-network reasons exclude NR.")
+    radio.dcNrRestricted == true -> Localize.tr("The network registration marks dual-connectivity NR as restricted.")
     radio.nrAvailable == true && radio.endcAvailable == false ->
-        context.getString(R.string.monitortrace_reason_endc_missing)
-    radio.nrAvailable == false -> context.getString(R.string.monitortrace_reason_nr_missing)
+        Localize.tr("NR is advertised/eligible, but this LTE registration reports EN-DC unavailable. ") +
+            Localize.tr("This matches the captured Dialog B41 case: no NSA SCG can be formed on the current anchor.")
+    radio.nrAvailable == false -> Localize.tr("The current registration does not advertise NR availability.")
     radio.endcAvailable == true ->
-        context.getString(R.string.monitortrace_reason_endc_idle)
-    else -> context.getString(R.string.monitortrace_reason_unknown)
+        Localize.tr("EN-DC is available but no SCG is connected. Generate root evidence during data traffic to identify a rejection or radio failure.")
+    else -> Localize.tr("The framework has not exposed enough state to determine the attach failure.")
 }
 
 @Composable
@@ -585,10 +589,11 @@ private fun CarrierConfigDiffPage(subscriptions: List<SubscriptionInfo>) {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText(stringResource(R.string.monitortrace_config_title))
+        HeaderText(Localize.tr("CarrierConfig Diff Viewer"))
         SubscriptionPicker(subscriptions, selectedSubId) { selectedSubId = it }
         Text(
-            stringResource(R.string.monitortrace_config_intro),
+            Localize.tr("Effective per-SIM values are compared with Android’s built-in defaults. Carrier defaults ") +
+                "are not automatically “better”; green means the effective value leaves that feature gate open.",
             style = MaterialTheme.typography.bodySmall,
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -617,7 +622,7 @@ private fun carrierConfigRows(context: Context, subId: Int): List<ConfigGate> {
         is IntArray -> value.joinToString(prefix = "[", postfix = "]")
         is BooleanArray -> value.joinToString(prefix = "[", postfix = "]")
         is Array<*> -> value.joinToString(prefix = "[", postfix = "]")
-        null -> context.getString(R.string.monitortrace_value_not_exposed)
+        null -> Localize.tr("not exposed")
         else -> value.toString()
     }
     fun defaultText(key: String): String = text(defaults[key])
@@ -630,42 +635,42 @@ private fun carrierConfigRows(context: Context, subId: Int): List<ConfigGate> {
         ConfigGate(context.getString(R.string.monitortrace_gate_allow_nr), "allowed_network_types + $nrKey", nrAllowed.toString(), "true", nrAllowed),
         ConfigGate(context.getString(R.string.monitortrace_gate_carrier_nr), nrKey, text(nrModes), defaultText(nrKey), nrModes.isNotEmpty()),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_hide_5g),
-            "inferred: carrier NR modes empty",
+            "hide_enable_5g (inferred)",
+            Localize.tr("inferred: carrier NR modes empty"),
             hide5gInferred.toString(),
             "false",
             !hide5gInferred,
         ),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_vonr),
+            Localize.tr("VoNR enabled"),
             CarrierConfigManager.KEY_VONR_ENABLED_BOOL,
             text(value(CarrierConfigManager.KEY_VONR_ENABLED_BOOL)),
             defaultText(CarrierConfigManager.KEY_VONR_ENABLED_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_VONR_ENABLED_BOOL),
         ),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_volte),
+            Localize.tr("VoLTE available"),
             CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL,
             text(value(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)),
             defaultText(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL),
         ),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_vowifi),
+            Localize.tr("VoWiFi available"),
             CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL,
             text(value(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL)),
             defaultText(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL),
             moder.getBooleanValue(CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL),
         ),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_lte_plus_icon),
+            Localize.tr("LTE+ icon hidden"),
             CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL,
             text(value(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL)),
             defaultText(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL),
             !moder.getBooleanValue(CarrierConfigManager.KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL),
         ),
         ConfigGate(
-            context.getString(R.string.monitortrace_gate_vowifi_icon),
+            Localize.tr("VoWiFi status icon"),
             CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL,
             text(value(CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL)),
             defaultText(CarrierConfigManager.KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL),
@@ -718,33 +723,32 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText(stringResource(R.string.monitortrace_capabilities_title))
+        HeaderText(Localize.tr("NR Capability Decoder"))
         SubscriptionPicker(subscriptions, selectedSubId) { selectedSubId = it }
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.monitortrace_device_title), style = MaterialTheme.typography.titleMedium)
-                DiagnosticRow(stringResource(R.string.monitortrace_cap_nsa), stateText(context, gates?.carrierNsa), gates?.carrierNsa)
-                DiagnosticRow(stringResource(R.string.monitortrace_cap_sa), stateText(context, gates?.carrierSa), gates?.carrierSa)
+                Text(Localize.tr("Device and subscription"), style = MaterialTheme.typography.titleMedium)
+                DiagnosticRow(Localize.tr("NSA configured"), stateText(gates?.carrierNsa), gates?.carrierNsa)
+                DiagnosticRow(Localize.tr("SA configured"), stateText(gates?.carrierSa), gates?.carrierSa)
                 DiagnosticRow(
-                    stringResource(R.string.monitortrace_cap_endc_control),
-                    endcControl?.let { if (it) stringResource(R.string.monitortrace_cap_endc_hal_supported) else stringResource(R.string.monitortrace_cap_endc_hal_missing) } ?: stringResource(R.string.monitortrace_value_unknown),
+                    Localize.tr("EN-DC control capability"),
+                    endcControl?.let { if (it) Localize.tr("Supported by radio HAL") else Localize.tr("Not reported by radio HAL") } ?: "Unknown",
                     endcControl,
                 )
                 DiagnosticRow(
-                    stringResource(R.string.monitortrace_cap_endc_now),
-                    stateText(context, radio?.endcAvailable),
+                    Localize.tr("EN-DC available now"),
+                    stateText(radio?.endcAvailable),
                     radio?.endcAvailable,
                 )
                 DiagnosticRow(
-                    stringResource(R.string.monitortrace_cap_dcnr_now),
-                    radio?.dcNrRestricted?.let { if (it) stringResource(R.string.monitortrace_cap_dcnr_restricted) else stringResource(R.string.monitortrace_cap_dcnr_open) } ?: stringResource(R.string.monitortrace_value_unknown),
+                    Localize.tr("DCNR unrestricted now"),
+                    radio?.dcNrRestricted?.let { if (it) "Restricted" else "Unrestricted" } ?: "Unknown",
                     radio?.dcNrRestricted?.not(),
                 )
                 DiagnosticRow(
-                    stringResource(R.string.monitortrace_cap_vonr),
+                    Localize.tr("VoNR configured"),
                     if (selectedSubId >= 0) {
                         stateText(
-                            context,
                             runCatching {
                                 SubscriptionModer(context, selectedSubId)
                                     .getBooleanValue(CarrierConfigManager.KEY_VONR_ENABLED_BOOL)
@@ -756,22 +760,24 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
                     null,
                 )
                 DiagnosticRow(
-                    stringResource(R.string.monitortrace_cap_nr_connection),
-                    radio?.displayTechnology ?: stringResource(R.string.monitortrace_value_unknown),
+                    Localize.tr("NR connection"),
+                    radio?.displayTechnology ?: "Unknown",
                     radio?.displayTechnology?.startsWith("5G"),
                 )
             }
         }
         Text(
-            stringResource(R.string.monitortrace_configured_note),
+            "“Configured” is not the same as connected. NSA also requires an LTE anchor advertising " +
+                Localize.tr("EN-DC and successful network SCG admission. VoNR additionally requires SA registration, ") +
+                Localize.tr("IMS provisioning, and carrier support."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-private fun stateText(context: Context, value: Boolean?): String = when (value) {
-    true -> context.getString(R.string.monitortrace_state_supported)
-    false -> context.getString(R.string.monitortrace_state_not_enabled)
-    null -> context.getString(R.string.monitortrace_value_unknown)
+private fun stateText(value: Boolean?): String = when (value) {
+    true -> Localize.tr("Supported / enabled")
+    false -> Localize.tr("Not enabled")
+    null -> "Unknown"
 }

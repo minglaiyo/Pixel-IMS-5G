@@ -62,7 +62,7 @@ class RadioLogDigestTest {
     fun uecapLogWithOnlyFeatureTablesHasNoCombinations() {
         val bytes = message { varint(1, 889611834); bytes(6, message { varint(1, 1) }) }
         assertEquals(0, RadioLogDigest.decodeUecapLog(bytes)!!.combos)
-        assertEquals("no band combinations", RadioLogDigest.decodeUecapLog(bytes)!!.describe())
+        assertEquals("仅有特性/带宽表，无频段组合", RadioLogDigest.decodeUecapLog(bytes)!!.describe())
     }
 
     @Test
@@ -143,10 +143,21 @@ class RadioLogDigestTest {
     fun capabilityLogsAreDatedAgainstTheLastBoot() {
         val boot = 1_000_000_000L
         val minute = 60_000L
-        assertEquals("before last boot", RadioLogDigest.bootRelation(boot - 60 * minute, boot))
-        assertEquals("at last boot", RadioLogDigest.bootRelation(boot + 3 * minute, boot))
-        assertEquals("since last boot", RadioLogDigest.bootRelation(boot + 60 * minute, boot))
-        assertEquals("boot time unknown", RadioLogDigest.bootRelation(boot, 0))
+        assertEquals("在上次启动之前", RadioLogDigest.bootRelation(boot - 60 * minute, boot))
+        assertEquals("在上次启动时", RadioLogDigest.bootRelation(boot + 3 * minute, boot))
+        assertEquals("自上次启动以来", RadioLogDigest.bootRelation(boot + 60 * minute, boot))
+        assertEquals("启动时间未知", RadioLogDigest.bootRelation(boot, 0))
+    }
+
+    @Test
+    fun modemLoggingIsRunningOnlyWhenTheLoggerSaysSo() {
+        val loc = "/data/vendor/slog"
+        assertEquals(RadioLogDigest.ModemLoggingState.OFF, RadioLogDigest.modemLoggingState("false", "false", "false", loc))
+        assertEquals(RadioLogDigest.ModemLoggingState.STARTING, RadioLogDigest.modemLoggingState("true", "false", "false", loc))
+        assertEquals(RadioLogDigest.ModemLoggingState.STARTING, RadioLogDigest.modemLoggingState("true", "true", "", loc))
+        assertEquals(RadioLogDigest.ModemLoggingState.RUNNING, RadioLogDigest.modemLoggingState("true", "true", "true", loc))
+        assertEquals(RadioLogDigest.ModemLoggingState.STOPPING, RadioLogDigest.modemLoggingState("false", "true", "true", loc))
+        assertEquals(RadioLogDigest.ModemLoggingState.UNSUPPORTED, RadioLogDigest.modemLoggingState("", "", "", ""))
     }
 
     private fun combo(vararg bands: Int): ByteArray = message {

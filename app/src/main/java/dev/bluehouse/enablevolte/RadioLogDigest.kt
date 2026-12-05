@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 /**
  * Pure helpers for the Field Test radio log capture.
@@ -133,13 +134,34 @@ object RadioLogDigest {
 
     /** Where a capability log was written relative to the last boot. */
     fun bootRelation(writtenAtMs: Long, bootAtMs: Long): String = when {
-        bootAtMs <= 0 -> "boot time unknown"
-        writtenAtMs < bootAtMs - BOOT_WINDOW_MS -> "before last boot"
-        writtenAtMs <= bootAtMs + BOOT_WINDOW_MS -> "at last boot"
-        else -> "since last boot"
+        bootAtMs <= 0 -> Localize.tr("boot time unknown")
+        writtenAtMs < bootAtMs - BOOT_WINDOW_MS -> Localize.tr("before last boot")
+        writtenAtMs <= bootAtMs + BOOT_WINDOW_MS -> Localize.tr("at last boot")
+        else -> Localize.tr("since last boot")
     }
 
     private const val BOOT_WINDOW_MS = 15 * 60 * 1000L
+
+    /** Shannon modem diagnostic (DM) logging, as the vendor properties report it. */
+    enum class ModemLoggingState { UNSUPPORTED, OFF, STARTING, RUNNING, STOPPING }
+
+    /**
+     * Reads the state from the requested switch ([persist], `persist.vendor.sys.modem.logging.enable`),
+     * the live switch ([live], `vendor.sys.modem.logging.enable`) and the logger's own [status]
+     * (`vendor.sys.modem.logging.status`). Only "running" when the logger itself says so; a
+     * request the vendor init has not acted on stays "starting", never assumed to work.
+     */
+    fun modemLoggingState(persist: String, live: String, status: String, location: String): ModemLoggingState {
+        fun on(v: String) = v.trim().equals("true", ignoreCase = true) || v.trim() == "1"
+        if (location.isBlank() && persist.isBlank() && live.isBlank()) return ModemLoggingState.UNSUPPORTED
+        val running = on(status)
+        return when {
+            on(persist) && running -> ModemLoggingState.RUNNING
+            on(persist) -> ModemLoggingState.STARTING
+            running || on(live) -> ModemLoggingState.STOPPING
+            else -> ModemLoggingState.OFF
+        }
+    }
 
     data class UecapSummary(
         val combos: Int,
@@ -150,7 +172,7 @@ object RadioLogDigest {
     ) {
         fun describe(): String =
             if (combos == 0) {
-                "no band combinations"
+                Localize.tr("feature/bandwidth table only, no band combinations")
             } else {
                 "$combos combinations, $endc EN-DC; LTE ${lteBands.joinToString(",") { "B$it" }}; " +
                     "NR ${nrBands.joinToString(",") { "n$it" }}; e.g. ${samples.joinToString("  ")}"
@@ -191,7 +213,7 @@ object RadioLogDigest {
             var v = 0L
             var shift = 0
             while (true) {
-                require(i < b.size && shift < 64) { "truncated varint" }
+                require(i < b.size && shift < 64) { Localize.tr("truncated varint") }
                 val x = b[i++].toInt() and 0xFF
                 v = v or ((x and 0x7F).toLong() shl shift)
                 if (x < 0x80) return v
@@ -207,12 +229,12 @@ object RadioLogDigest {
             val tag = r.varint()
             val field = (tag ushr 3).toInt()
             val wire = (tag and 7).toInt()
-            require(field > 0) { "zero field" }
+            require(field > 0) { Localize.tr("zero field") }
             when (wire) {
                 0 -> visit(field, wire, r.varint(), null)
                 2 -> {
                     val n = r.varint().toInt()
-                    require(n >= 0 && r.i + n <= bytes.size) { "truncated field" }
+                    require(n >= 0 && r.i + n <= bytes.size) { Localize.tr("truncated field") }
                     visit(field, wire, 0, bytes.copyOfRange(r.i, r.i + n))
                     r.i += n
                 }

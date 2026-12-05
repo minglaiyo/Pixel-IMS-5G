@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
@@ -105,11 +106,11 @@ object UpdateManager {
     }
 
     fun download(context: Context, release: ReleaseInfo): Long {
-        val apkUrl = release.apkUrl ?: throw IllegalStateException("This release has no APK asset")
+        val apkUrl = release.apkUrl ?: throw IllegalStateException(Localize.tr("This release has no APK asset"))
         val fileName = "Pixel-IMS-5G-v${release.version}-${System.currentTimeMillis()}.apk"
         val request = DownloadManager.Request(Uri.parse(apkUrl))
-            .setTitle(context.getString(R.string.update_download_title, release.version))
-            .setDescription(context.getString(R.string.update_download_description))
+            .setTitle("Pixel IMS 5G ${release.version}")
+            .setDescription(Localize.tr("Downloading app update"))
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)

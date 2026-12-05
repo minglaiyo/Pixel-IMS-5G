@@ -130,11 +130,11 @@ private fun ChangelogCard(item: ChangelogItem) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = if (item.titleRes != 0) stringResource(item.titleRes) else item.titleText.orEmpty(),
+                    text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = color,
                 )
-                val detail = if (item.detailRes != 0) stringResource(item.detailRes) else item.detailText.orEmpty()
+                val detail = item.detail
                 if (detail.isNotBlank()) {
                     Text(
                         text = detail,

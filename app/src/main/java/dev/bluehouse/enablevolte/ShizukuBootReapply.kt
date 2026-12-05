@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -14,7 +15,7 @@ import rikka.shizuku.Shizuku
 import java.util.concurrent.TimeUnit
 
 /**
- * Opt-in "reapply after reboot" for Shizuku mode (issue #6).
+ * Opt-in Localize.tr("reapply after reboot") for Shizuku mode (issue #6).
  *
  * Shizuku overrides are session-only: the platform drops them on reboot. With
  * this on, SIM Config changes are saved per SIM exactly as Root mode saves

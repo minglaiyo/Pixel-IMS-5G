@@ -1,4 +1,5 @@
 package dev.bluehouse.enablevolte
+import dev.bluehouse.enablevolte.Localize
 
 import android.content.Context
 import android.os.Build
@@ -61,30 +62,26 @@ object OsDistributionDetector {
                 )
             installedGraphenePackages.isNotEmpty() ->
                 OsDistribution(
-                    name = "GrapheneOS-derived or GrapheneOS apps installed",
-                    nameRes = R.string.root_os_graphene_derived,
+                    name = Localize.tr("GrapheneOS-derived or GrapheneOS apps installed"),
                     evidence = "package(s)=${installedGraphenePackages.joinToString()}; build=$incremental",
                     isAlternativePixelOs = true,
                 )
             grapheneStyleBuildNumber ->
                 OsDistribution(
-                    name = "GrapheneOS-style build number (not package-verified)",
-                    nameRes = R.string.root_os_graphene_style_build,
+                    name = Localize.tr("GrapheneOS-style build number (not package-verified)"),
                     evidence = "incremental build=$incremental; distribution package evidence unavailable",
                     isAlternativePixelOs = true,
                 )
             Build.MANUFACTURER.equals("Google", ignoreCase = true) &&
                 Build.FINGERPRINT.startsWith("google/") ->
                 OsDistribution(
-                    name = "Google Pixel stock/AOSP-derived build",
-                    nameRes = R.string.root_os_pixel_stock,
+                    name = Localize.tr("Google Pixel stock/AOSP-derived build"),
                     evidence = "Google Pixel build metadata; incremental build=${incremental.ifBlank { "unknown" }}",
                     isAlternativePixelOs = false,
                 )
             else ->
                 OsDistribution(
-                    name = "AOSP/custom distribution not positively identified",
-                    nameRes = R.string.root_os_aosp_unidentified,
+                    name = Localize.tr("AOSP/custom distribution not positively identified"),
                     evidence = "incremental build=${incremental.ifBlank { "unknown" }}",
                     isAlternativePixelOs = true,
                 )
