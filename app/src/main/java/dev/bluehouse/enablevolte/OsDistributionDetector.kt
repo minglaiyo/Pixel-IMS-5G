@@ -3,11 +3,13 @@ import dev.bluehouse.enablevolte.Localize
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.StringRes
 
 data class OsDistribution(
     val name: String,
     val evidence: String,
     val isAlternativePixelOs: Boolean,
+    @StringRes val nameRes: Int? = null,
 )
 
 object OsDistributionDetector {

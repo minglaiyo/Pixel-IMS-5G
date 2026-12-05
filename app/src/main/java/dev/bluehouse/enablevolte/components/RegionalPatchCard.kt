@@ -284,7 +284,7 @@ fun RegionalPatchCard(
             if (status != null && phase != PatchPhase.CHECKING) {
                 if (liquidStyle) {
                     val rootName = status.rootManager.ifBlank { stringResource(R.string.patch_check_magisk) }
-                    Text("${if (status.supported) "✓" else "×"} Tensor  ·  ${if (status.magiskAvailable) "✓" else "×"} $rootName  ·  ${if (status.sourceAvailable) "✓" else "×"} Modem database",
+                    Text("${if (status.supported) "✓" else "×"} ${stringResource(R.string.patch_check_device)}  ·  ${if (status.magiskAvailable) "✓" else "×"} $rootName  ·  ${if (status.sourceAvailable) "✓" else "×"} ${stringResource(R.string.patch_check_firmware)}",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Prerequisite(stringResource(R.string.patch_check_device), status.supported)

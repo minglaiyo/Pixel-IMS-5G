@@ -33,14 +33,23 @@ enum class FixAction {
  *
  * The app has always been able to test each of these. What it never did was
  * put them in order and say which one is the reason.
+ *
+ * Copy lives in string resources because a ViewModel cannot call stringResource:
+ * titleRes/detailRes/fixLabelRes are R.string ids, resolved in HomeCheck.
+ * detailArgRes resolves one nested resource (the NR mode label); detailArg carries
+ * runtime data (locked band list); detailText wins for runtime patch messages
+ * that no resource can cover.
  */
 data class ReadinessCheck(
     val id: String,
-    val title: String,
-    val detail: String,
+    val titleRes: Int,
+    val detailRes: Int,
+    val detailArgRes: Int? = null,
+    val detailArg: String? = null,
+    val detailText: String? = null,
     val status: CheckStatus,
     val fix: FixAction = FixAction.NONE,
-    val fixLabel: String? = null,
+    val fixLabelRes: Int? = null,
     val blocking: Boolean = true,
 )
 
@@ -49,7 +58,9 @@ data class SetupState(
     val busyFix: FixAction? = null,
     val checks: List<ReadinessCheck> = emptyList(),
     val carrier: String = "",
-    val note: String? = null,
+    val noteRes: Int? = null,
+    val noteArg: String? = null,
+    val noteArgRes: Int? = null,
     val checkedAt: Long = 0,
     val refreshing: Boolean = false,
 ) {
@@ -100,7 +111,7 @@ class SetupViewModel(
         if (action == FixAction.NONE || _state.value.busyFix != null) return
         _state.value = _state.value.copy(busyFix = action)
         viewModelScope.launch {
-            val note = withContext(Dispatchers.IO) {
+            val (noteRes, noteArg, noteArgRes) = withContext(Dispatchers.IO) {
                 runCatching {
                     when (action) {
                         FixAction.ENABLE_VOLTE -> {
@@ -130,17 +141,20 @@ class SetupViewModel(
                             moder.restartIMSRegistration()
                             Localize.tr("IMS registration restarted.")
                         }
-                        else -> null
+                        else -> Triple<Int?, String?, Int?>(null, null, null)
                     }
-                }.getOrElse { "That did not apply: ${it.message ?: "the device refused it"}" }
+                }.getOrElse {
+                    Triple(R.string.setup_fix_failed, it.message,
+                        if (it.message == null) R.string.setup_fix_failed_fallback else null)
+                }
             }
-            _state.value = _state.value.copy(note = note)
+            _state.value = _state.value.copy(noteRes = noteRes, noteArg = noteArg, noteArgRes = noteArgRes)
             refresh()
         }
     }
 
     fun dismissNote() {
-        _state.value = _state.value.copy(note = null)
+        _state.value = _state.value.copy(noteRes = null, noteArg = null, noteArgRes = null)
     }
 
     private fun runChecks(): Pair<List<ReadinessCheck>, String> {
@@ -213,6 +227,7 @@ class SetupViewModel(
                 !nrLocked -> "No NR lock — the modem may use any band it is given"
                 else -> "Locked to ${bands.nrBands.joinToString(", ") { "n$it" }}"
             },
+            detailArg = if (nrLocked) bands?.nrBands?.joinToString(", ") { "n$it" } else null,
             status = when {
                 bands == null -> CheckStatus.UNKNOWN
                 else -> CheckStatus.PASS
@@ -237,6 +252,10 @@ class SetupViewModel(
 
         if (rootMode) {
             val patch = runCatching { PrivilegeManager.getRegionalModemPatchStatus() }.getOrNull()
+            // Runtime patch.message survives only via detailText: no resource can cover it.
+            val patchDetailText = patch?.takeIf {
+                it.supported && it.installed && !it.active && !it.rebootRequired && !it.removalPending
+            }?.message?.takeIf { it.isNotBlank() }
             out += ReadinessCheck(
                 id = "patch",
                 title = Localize.tr("Modem region patch"),
@@ -251,6 +270,7 @@ class SetupViewModel(
                     !patch.sourceAvailable -> Localize.tr("This firmware's modem database could not be read, so there is nothing to patch")
                     else -> Localize.tr("Not installed. This optional compatibility patch changes the modem carrier mapping; it does not guarantee 5G attachment.")
                 },
+                detailText = patchDetailText,
                 status = ReadinessRules.patchStatus(patch),
                 fix = if (patch != null && ReadinessRules.canInstallPatch(patch)) FixAction.INSTALL_MODEM_PATCH else FixAction.NONE,
                 fixLabel = if (patch != null && ReadinessRules.canInstallPatch(patch)) Localize.tr("Apply patch") else null,

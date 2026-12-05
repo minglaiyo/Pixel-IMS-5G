@@ -15,6 +15,7 @@ import android.os.Process
 import android.os.ServiceManager
 import android.telephony.ims.ImsMmTelManager
 import android.util.Log
+import androidx.annotation.StringRes
 import com.android.internal.statusbar.IStatusBarService
 import com.android.internal.telephony.ITelephony
 import com.topjohnwu.superuser.ipc.RootService
@@ -466,6 +467,7 @@ class PrivilegedService : RootService() {
             subscriptionId: Int,
             operationSucceeded: Boolean = false,
             message: String = "",
+            @StringRes messageRes: Int? = null,
         ): JSONObject {
             return runCatching {
                 validateSubscriptionId(subscriptionId)
@@ -504,7 +506,7 @@ class PrivilegedService : RootService() {
                         ServiceManager.getService("wifi") ?: error(Localize.tr("Wi-Fi service is unavailable")),
                     ).wifiEnabledState
                 }.getOrDefault(0)
-                JSONObject()
+                val status = JSONObject()
                     .put("available", true)
                     .put("subscriptionId", subscriptionId)
                     .put("settingEnabled", manager.isVoWiFiSettingEnabled)
@@ -516,11 +518,13 @@ class PrivilegedService : RootService() {
                     .put("wifiState", wifiState)
                     .put("snapshotAvailable", voWifiSnapshotFile(subscriptionId).isFile)
                     .put("operationSucceeded", operationSucceeded)
-                    .put("failureReason", recentVoWifiFailure(subscriptionId))
                     .put("message", message)
+                recentVoWifiFailureRes(subscriptionId)?.let { status.put("failureReasonRes", it) }
+                messageRes?.let { status.put("messageRes", it) }
+                status
             }.getOrElse {
                 Log.w(TAG, "Unable to read root VoWiFi status for subId=$subscriptionId", it)
-                JSONObject()
+                val status = JSONObject()
                     .put("available", false)
                     .put("subscriptionId", subscriptionId)
                     .put("settingEnabled", false)
@@ -537,7 +541,7 @@ class PrivilegedService : RootService() {
             }
         }
 
-        private fun recentVoWifiFailure(subscriptionId: Int): String {
+        private fun recentVoWifiFailureRes(subscriptionId: Int): Int? {
             val radio = runCommand(
                 "/system/bin/logcat",
                 "-b",

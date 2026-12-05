@@ -1,6 +1,8 @@
 package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
+import androidx.annotation.StringRes
+
 enum class ChangelogTone {
     FEATURE,
     IMPROVEMENT,
@@ -9,9 +11,13 @@ enum class ChangelogTone {
 }
 
 data class ChangelogItem(
-    val title: String,
-    val detail: String,
+    @StringRes val titleRes: Int,
+    @StringRes val detailRes: Int,
     val tone: ChangelogTone,
+    // Runtime-only fallback: fromReleaseNotes() parses release notes at runtime,
+    // which cannot map to a string resource. Catalog items leave these null.
+    val titleText: String? = null,
+    val detailText: String? = null,
 )
 
 data class InstalledChangelog(
@@ -568,9 +574,11 @@ object ReleaseChangelogCatalog {
                             line.substringAfter(":", missingDelimiterValue = line).trim()
                         }
                     ChangelogItem(
-                        title = title,
-                        detail = detail.takeIf { it != title }.orEmpty(),
+                        titleRes = 0,
+                        detailRes = 0,
                         tone = toneFor("$title $detail"),
+                        titleText = title,
+                        detailText = detail.takeIf { it != title }.orEmpty(),
                     )
                 }
                 .take(10)

@@ -2,12 +2,14 @@ package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
 import android.net.wifi.WifiManager
+import androidx.annotation.StringRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 data class MobileRadioIsolationResult(
     val session: MobileRadioIsolationSession?,
     val message: String,
+    @StringRes val messageRes: Int? = null,
 ) {
     val active: Boolean
         get() = session != null
@@ -55,6 +57,7 @@ object MobileRadioIsolation {
             if (attempt < INITIAL_STATE_ATTEMPTS - 1) delay(INITIAL_STATE_WAIT_MS)
         }
         if (initialState == WifiManager.WIFI_STATE_UNKNOWN && stateFailure != null) {
+            val failureMessage = stateFailure?.message
             return MobileRadioIsolationResult(
                 session = null,
                 message = stateFailure?.message

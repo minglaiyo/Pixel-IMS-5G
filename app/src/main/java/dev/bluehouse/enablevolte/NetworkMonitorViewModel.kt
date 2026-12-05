@@ -2,6 +2,7 @@ package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -86,6 +87,9 @@ class NetworkMonitorViewModel(
     private val subId: Int,
 ) : AndroidViewModel(application) {
     private val moder = SubscriptionModer(application, subId)
+
+    private fun str(@StringRes id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
 
     private val _state = MutableStateFlow(NetworkState())
     val state: StateFlow<NetworkState> = _state.asStateFlow()
@@ -196,8 +200,8 @@ class NetworkMonitorViewModel(
             out += CellEvent(
                 now,
                 CellEventKind.REGISTERED,
-                "Registered",
-                "${serving.type} ${serving.band} · ${serving.channel} · PCI ${serving.pci}",
+                str(R.string.monitor_event_registered_title),
+                str(R.string.monitor_event_registered_detail, serving.type, serving.band, serving.channel, serving.pci),
             )
             return out
         }
@@ -206,8 +210,8 @@ class NetworkMonitorViewModel(
             out += CellEvent(
                 now,
                 CellEventKind.HANDOVER,
-                "Handover",
-                "PCI ${was.pci} → ${serving.pci}" + if (was.tac != serving.tac) " · TAC ${was.tac} → ${serving.tac}" else " · same TAC",
+                str(R.string.monitor_event_handover_title),
+                if (was.tac != serving.tac) str(R.string.monitor_event_handover_detail, was.pci, serving.pci, was.tac, serving.tac) else str(R.string.monitor_event_handover_same_tac, was.pci, serving.pci),
             )
         }
         if (was.band != serving.band || was.channel != serving.channel) {

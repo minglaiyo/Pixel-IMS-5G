@@ -460,7 +460,7 @@ fun PixelIMSApp(
             title = stringResource(R.string.shizuku_regional_limit_title),
             message = stringResource(
                 R.string.shizuku_regional_limit_message,
-                osDistribution.name,
+                osDistribution.nameRes?.let { stringResource(it) } ?: osDistribution.name,
             ),
             confirmLabel = stringResource(R.string.understood),
             onDismiss = {

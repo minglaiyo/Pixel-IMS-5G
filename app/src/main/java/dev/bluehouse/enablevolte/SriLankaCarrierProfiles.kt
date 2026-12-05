@@ -1,12 +1,14 @@
 package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
+import androidx.annotation.StringRes
+
 data class SriLankaCarrierProfile(
     val operatorNumeric: String,
     val name: String,
     val lteBands: List<Int>,
     val nrBands: List<Int>,
-    val wifiCallingNote: String,
+    @StringRes val wifiCallingNoteRes: Int,
 )
 
 object SriLankaCarrierProfiles {
@@ -25,7 +27,7 @@ object SriLankaCarrierProfiles {
             "Dialog",
             countryLteBands,
             listOf(78),
-            "Dialog customers can check/activate Wi-Fi Calling with #107# → option 2. Carrier provisioning is still required.",
+            R.string.root_lk_dialog_note,
         ),
         "41305" to SriLankaCarrierProfile(
             "41305",

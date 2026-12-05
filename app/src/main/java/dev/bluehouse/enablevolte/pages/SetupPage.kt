@@ -6,9 +6,11 @@ import android.telephony.SubscriptionInfo
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import dev.bluehouse.enablevolte.*
+import dev.bluehouse.enablevolte.R
 import dev.bluehouse.enablevolte.components.RegionalPatchCard
 import dev.bluehouse.enablevolte.components.FiveGFixCard
 

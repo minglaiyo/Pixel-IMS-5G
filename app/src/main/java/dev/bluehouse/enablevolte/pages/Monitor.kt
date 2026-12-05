@@ -125,7 +125,7 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        StatusPill(data.displayTechnology, Icons.Filled.SignalCellularAlt)
+                        StatusPill(data.displayTechnologyRes?.let { stringResource(it) } ?: data.displayTechnology, Icons.Filled.SignalCellularAlt)
                         if (data.usingCarrierAggregation) {
                             StatusPill(stringResource(R.string.lte_plus_active), Icons.Filled.SignalCellularAlt)
                         }
@@ -133,8 +133,8 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                             StatusPill(stringResource(R.string.vowifi), Icons.Filled.Wifi)
                         }
                     }
-                    KeyValue(stringResource(R.string.service_state), data.serviceState)
-                    KeyValue(stringResource(R.string.data_radio), data.displayTechnology)
+                    KeyValue(stringResource(R.string.service_state), data.serviceStateRes?.let { stringResource(it) } ?: data.serviceState)
+                    KeyValue(stringResource(R.string.data_radio), data.displayTechnologyRes?.let { stringResource(it) } ?: data.displayTechnology)
                     KeyValue(stringResource(R.string.raw_radio_state), "${data.dataRat} · NR state ${data.nrState}")
                     KeyValue(
                         stringResource(R.string.carrier_aggregation),
@@ -144,7 +144,7 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                             stringResource(R.string.not_active)
                         },
                     )
-                    KeyValue(stringResource(R.string.ims_transport), data.imsTransport)
+                    KeyValue(stringResource(R.string.ims_transport), data.imsTransportRes?.let { stringResource(it) } ?: data.imsTransport)
                     KeyValue(
                         stringResource(R.string.vowifi_state),
                         if (data.imsRegistered && data.imsTransport == "IWLAN") {
@@ -192,7 +192,7 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                "${if (cell.registered) "Serving" else "Neighbor"} ${cell.type} ${cell.band}",
+                                if (cell.registered) stringResource(R.string.monitor_cell_title_serving, cell.type, cell.band) else stringResource(R.string.monitor_cell_title_neighbor, cell.type, cell.band),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = if (cell.registered) statusToneColor(StatusTone.SUCCESS) else MaterialTheme.colorScheme.onSurface,
                             )
@@ -202,8 +202,8 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                         KeyValue(Localize.tr("Channel / PCI"), "${cell.channel} / ${cell.pci}")
                         KeyValue(Localize.tr("TAC / Cell ID"), "${cell.tac} / ${cell.cellId}")
                         KeyValue(
-                            "Signal",
-                            "${cell.dbm} dBm · RSRP ${cell.rsrp ?: "—"} · RSRQ ${cell.rsrq ?: "—"} · SINR ${cell.sinr ?: "—"}",
+                            stringResource(R.string.monitor_cell_signal_label),
+                            stringResource(R.string.monitor_cell_signal_value, cell.dbm, cell.rsrp ?: "—", cell.rsrq ?: "—", cell.sinr ?: "—"),
                         )
                         KeyValue(
                             Localize.tr("Radio detail"),
@@ -226,7 +226,7 @@ fun Monitor(subscriptions: List<SubscriptionInfo>) {
                         Localize.tr("Commercial 5G profile"),
                         carrier.nrBands.joinToString { "n$it" }.ifBlank { Localize.tr("not assumed") },
                     )
-                    Text(carrier.wifiCallingNote, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(carrier.wifiCallingNoteRes), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(R.string.profile_does_not_provision),
                         style = MaterialTheme.typography.bodySmall,

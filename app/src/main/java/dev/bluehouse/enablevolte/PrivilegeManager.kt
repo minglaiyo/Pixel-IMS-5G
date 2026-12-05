@@ -9,6 +9,7 @@ import android.net.wifi.IWifiManager
 import android.os.IBinder
 import android.os.ServiceManager
 import android.util.Log
+import androidx.annotation.StringRes
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
 import rikka.shizuku.ShizukuBinderWrapper
@@ -32,6 +33,8 @@ object PrivilegeManager {
     private data class RootConnectionResult(
         val ready: Boolean,
         val error: String?,
+        @StringRes val errorRes: Int? = null,
+        val errorArgs: List<String> = emptyList(),
     )
 
     @Volatile
@@ -207,8 +210,38 @@ object PrivilegeManager {
         reapplyPersistedConfig: Boolean = true,
         result: (Boolean, String?) -> Unit,
     ) {
-        val shouldStart = rootRequests.enqueue { connectionResult ->
+        connectRootInternal(context, reapplyPersistedConfig) { connectionResult ->
             result(connectionResult.ready, connectionResult.error)
+        }
+    }
+
+    /**
+     * Same as [connectRoot], but also delivers the resource ID of a static
+     * error (plus its format arguments) so the UI can show a translated
+     * message; [error] keeps the raw English/exception text as a fallback.
+     */
+    fun connectRoot(
+        context: Context,
+        reapplyPersistedConfig: Boolean = true,
+        result: (Boolean, String?, Int?, List<String>) -> Unit,
+    ) {
+        connectRootInternal(context, reapplyPersistedConfig) { connectionResult ->
+            result(
+                connectionResult.ready,
+                connectionResult.error,
+                connectionResult.errorRes,
+                connectionResult.errorArgs,
+            )
+        }
+    }
+
+    private fun connectRootInternal(
+        context: Context,
+        reapplyPersistedConfig: Boolean,
+        result: (RootConnectionResult) -> Unit,
+    ) {
+        val shouldStart = rootRequests.enqueue { connectionResult ->
+            result(connectionResult)
         }
         if (!shouldStart) {
             return
@@ -238,6 +271,7 @@ object PrivilegeManager {
                 if (shell?.isRoot != true) {
                     Thread { runCatching { shell?.waitAndClose(2, TimeUnit.SECONDS) } }.start()
                     Log.w(TAG, "Root shell startup failed", opened.exceptionOrNull())
+                    val shellFailure = opened.exceptionOrNull()?.message ?: "su did not return UID 0"
                     finishRootConnection(
                         ready = false,
                         error = Localize.tr("Root shell could not start. Enable Superuser for Pixel IMS 5G in your root ") +
@@ -307,7 +341,12 @@ object PrivilegeManager {
                     Log.w(TAG, "Root service launch failed", error)
                     context.mainExecutor.execute {
                         runCatching { RootService.unbind(connection) }
-                        finishRootConnection(false, "Root service launch failed: ${error.message}")
+                        finishRootConnection(
+                            false,
+                            "Root service launch failed: ${error.message}",
+                            R.string.root_service_launch_failed,
+                            listOf(error.message.orEmpty()),
+                        )
                     }
                 } finally {
                     runCatching { shell.waitAndClose(2, TimeUnit.SECONDS) }
@@ -344,13 +383,18 @@ object PrivilegeManager {
         }.start()
     }
 
-    private fun finishRootConnection(ready: Boolean, error: String?) {
+    private fun finishRootConnection(
+        ready: Boolean,
+        error: String?,
+        @StringRes errorRes: Int? = null,
+        errorArgs: List<String> = emptyList(),
+    ) {
         if (!ready) {
             rootBridge = null
             rootConnection = null
             InterfaceCache.cache.clear()
         }
-        val connectionResult = RootConnectionResult(ready, error)
+        val connectionResult = RootConnectionResult(ready, error, errorRes, errorArgs)
         rootRequests.complete(connectionResult).forEach { callback -> callback(connectionResult) }
     }
 

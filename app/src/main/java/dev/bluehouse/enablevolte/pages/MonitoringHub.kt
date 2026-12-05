@@ -14,6 +14,7 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -99,8 +101,8 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
             isolationMessage = context.getString(R.string.mobile_only_disabling_wifi)
             val result = withContext(Dispatchers.IO) { MobileRadioIsolation.begin() }
             isolationSession = result.session
-            isolationMessage = result.message
-            if (!result.active) isolationError = result.message
+            isolationMessage = result.messageRes?.let { context.getString(it) } ?: result.message
+            if (!result.active) isolationError = result.messageRes?.let { context.getString(it) } ?: result.message
         }
     }
     OnLifecycleEvent { _, event ->
@@ -184,7 +186,7 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
                     FilterChip(
                         selected = section == it,
                         onClick = { section = it },
-                        label = { Text(it.label) },
+                        label = { Text(stringResource(it.labelRes)) },
                     )
                 }
             }
@@ -201,6 +203,7 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
 
 @Composable
 private fun PhysicalChannelsPage() {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var output by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -209,10 +212,11 @@ private fun PhysicalChannelsPage() {
         if (PrivilegeManager.activeMode != PrivilegeMode.ROOT || !PrivilegeManager.isRootReady()) return
         scope.launch {
             loading = true
-            output = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 PrivilegeManager.getRootTelephonyDiagnostic("physical")
                     ?: Localize.tr("Root telephony service is unavailable.")
             }
+            output = result ?: context.getString(R.string.monitor_physical_service_unavailable)
             loading = false
         }
     }
@@ -222,7 +226,7 @@ private fun PhysicalChannelsPage() {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText("Physical Channels — PCC / SCC")
+        HeaderText(stringResource(R.string.monitor_physical_title))
         Text(
             Localize.tr("Root mode reads Android’s active PhysicalChannelConfig list: primary/secondary status, ") +
                 Localize.tr("RAT, band, PCI, channel, bandwidth, and frequency. Entries cover all active modems."),
@@ -238,7 +242,7 @@ private fun PhysicalChannelsPage() {
                         val role = when {
                             line.contains("PrimaryServing") -> "PCell"
                             line.contains("SecondaryServing") -> "SCell"
-                            else -> "Channel"
+                            else -> stringResource(R.string.monitor_physical_role_channel)
                         }
                         Text("$role ${index + 1}", style = MaterialTheme.typography.titleMedium)
                         Text(line, style = NumericSmallTextStyle)
@@ -357,9 +361,11 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             }
             runCatching {
                 manager.registerTelephonyCallback(context.mainExecutor, callback)
-                registryState = "Active — Android TelephonyRegistry callbacks"
+                registryState = context.getString(R.string.monitortrace_active)
+                registryActive = true
             }.onFailure {
-                registryState = "Unavailable: ${it.message ?: it.javaClass.simpleName}"
+                registryState = context.getString(R.string.monitortrace_unavailable, it.message ?: it.javaClass.simpleName)
+                registryActive = false
             }
             onDispose { runCatching { manager.unregisterTelephonyCallback(callback) } }
         }
@@ -385,7 +391,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HeaderText("5G Attach Trace")
+        HeaderText(stringResource(R.string.monitortrace_title))
         SubscriptionPicker(subscriptions, selectedSubId) {
             selectedSubId = it
             radio = null
@@ -430,7 +436,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             val carrierNr = gates?.carrierNsa == true || gates?.carrierSa == true
             val localNrOpen = gates?.gates?.filter { it.mask != null }?.all { it.nrAllowed } == true
             val nsaConnected = current.displayTechnology == "5G NSA" || current.nrState == 3
-            val reason = attachReason(current, carrierNr, localNrOpen)
+            val reason = attachReason(context, current, carrierNr, localNrOpen)
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(Localize.tr("Live attach sequence"), style = MaterialTheme.typography.titleMedium)
@@ -500,6 +506,7 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
 }
 
 private fun attachReason(
+    context: Context,
     radio: SubscriptionModer.RadioDiagnostics,
     carrierNr: Boolean,
     localNrOpen: Boolean,
@@ -599,8 +606,8 @@ private fun CarrierConfigDiffPage(subscriptions: List<SubscriptionInfo>) {
                     DiagnosticRow(it.label, it.current, it.open)
                     Text(it.key, style = MaterialTheme.typography.labelSmall)
                     Text(
-                        "Android default: ${it.androidDefault}" +
-                            if (it.current != it.androidDefault) "  •  overridden/different" else "",
+                        stringResource(R.string.monitortrace_config_android_default, it.androidDefault) +
+                            if (it.current != it.androidDefault) stringResource(R.string.monitortrace_config_overridden) else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -628,8 +635,8 @@ private fun carrierConfigRows(context: Context, subId: Int): List<ConfigGate> {
     val nrAllowed = gates.filter { it.mask != null }.all { it.nrAllowed }
     val hide5gInferred = nrModes.isEmpty()
     val entries = listOf(
-        ConfigGate("allow_nr (effective)", "allowed_network_types + $nrKey", nrAllowed.toString(), "true", nrAllowed),
-        ConfigGate("carrier_nr_availabilities", nrKey, text(nrModes), defaultText(nrKey), nrModes.isNotEmpty()),
+        ConfigGate(context.getString(R.string.monitortrace_gate_allow_nr), "allowed_network_types + $nrKey", nrAllowed.toString(), "true", nrAllowed),
+        ConfigGate(context.getString(R.string.monitortrace_gate_carrier_nr), nrKey, text(nrModes), defaultText(nrKey), nrModes.isNotEmpty()),
         ConfigGate(
             "hide_enable_5g (inferred)",
             Localize.tr("inferred: carrier NR modes empty"),
@@ -745,13 +752,14 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
                     Localize.tr("VoNR configured"),
                     if (selectedSubId >= 0) {
                         stateText(
+                            context,
                             runCatching {
                                 SubscriptionModer(context, selectedSubId)
                                     .getBooleanValue(CarrierConfigManager.KEY_VONR_ENABLED_BOOL)
                             }.getOrNull(),
                         )
                     } else {
-                        "Unknown"
+                        stringResource(R.string.monitortrace_value_unknown)
                     },
                     null,
                 )

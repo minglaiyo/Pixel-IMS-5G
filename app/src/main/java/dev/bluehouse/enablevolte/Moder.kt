@@ -37,6 +37,7 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyFrameworkInitializer
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import com.android.internal.telephony.ICarrierConfigLoader
 import com.android.internal.telephony.IBooleanConsumer
 import com.android.internal.telephony.IPhoneSubInfo
@@ -145,6 +146,23 @@ private fun settlePause(millis: Long) = Thread.sleep(millis)
 
 /** How long a background caller waits for the Shizuku broker to report its result. */
 private const val BROKER_TIMEOUT_SECONDS = 5L
+
+/**
+ * One user-visible gate/limitation label.
+ *
+ * [res] covers the static labels (resolved with [args] for the one formatted
+ * label); [text] covers values that are not localizable sentences, such as
+ * system property names. UI resolves with [resolve]; logic must never compare
+ * against the English text.
+ */
+data class GateLabel(
+    @StringRes val res: Int? = null,
+    val text: String? = null,
+    val args: List<String> = emptyList(),
+) {
+    fun resolve(context: Context): String =
+        res?.let { context.getString(it, *args.toTypedArray()) } ?: text.orEmpty()
+}
 
 class CarrierModer(
     private val context: Context,
@@ -266,11 +284,11 @@ class SubscriptionModer(
         private const val OEM_RIL_SET_RADIO_NODE_INT = 2
         private const val TENSOR_LTE_CA_ENABLEMENT_NODE = 12300
         private val ROOT_FORCE_REASONS = listOf(
-            0 to "User",
-            1 to "Power",
-            2 to "Carrier",
-            3 to "2G control",
-            4 to "Test",
+            0 to GateLabel(res = R.string.root_gate_user),
+            1 to GateLabel(res = R.string.root_gate_power),
+            2 to GateLabel(res = R.string.root_gate_carrier),
+            3 to GateLabel(res = R.string.root_gate_2g_control),
+            4 to GateLabel(res = R.string.root_gate_test),
         )
         private val ROOT_FORCE_PROPERTIES = listOf(
             "persist.dbg.ims_volte_enable" to "1",
@@ -301,7 +319,7 @@ class SubscriptionModer(
 
     data class NetworkGate(
         val reason: Int,
-        val label: String,
+        val label: GateLabel,
         val mask: Long?,
         val lteAllowed: Boolean,
         val nrAllowed: Boolean,
@@ -329,14 +347,14 @@ class SubscriptionModer(
 
     data class RootForceResult(
         val applied: Boolean,
-        val failedGates: List<String>,
+        val failedGates: List<GateLabel>,
         val report: RootForceReport,
     )
 
     data class ShizukuRegionalResult(
         val applied: Boolean,
-        val failedGates: List<String>,
-        val limitations: List<String>,
+        val failedGates: List<GateLabel>,
+        val limitations: List<GateLabel>,
         val report: RootForceReport,
     )
 
@@ -480,12 +498,12 @@ class SubscriptionModer(
         .sorted()
         .toIntArray()
 
-    private fun saveChangeSnapshot(action: String) {
+    private fun saveChangeSnapshot(@StringRes actionRes: Int) {
         val phone = this.loadCachedInterface { telephony }
         val bands = try { getBandSelection() } catch (_: Exception) { BandSelection(intArrayOf(), intArrayOf()) }
         val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
         prefs.edit()
-            .putString(LAST_ACTION_PREFIX + subscriptionId, action)
+            .putInt(LAST_ACTION_PREFIX + subscriptionId, actionRes)
             .putLong(
                 LAST_USER_MASK_PREFIX + subscriptionId,
                 phone.getAllowedNetworkTypesForReason(subscriptionId, TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER),
@@ -508,9 +526,19 @@ class SubscriptionModer(
             .apply()
     }
 
-    val lastChangeDescription: String?
-        get() = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
-            .getString(LAST_ACTION_PREFIX + subscriptionId, null)
+    /**
+     * Resource ID of the last recorded change, or null when there is none.
+     * Installs predating resource-ID history stored the English sentence; a
+     * non-integer entry simply yields no migrated history.
+     */
+    @get:StringRes
+    val lastChangeRes: Int?
+        get() {
+            val prefs = context.getSharedPreferences(NETWORK_PREFS, Context.MODE_PRIVATE)
+            return runCatching {
+                prefs.getInt(LAST_ACTION_PREFIX + subscriptionId, -1)
+            }.getOrNull()?.takeIf { it >= 0 }
+        }
 
     fun hasCellularService(): Boolean {
         return try {
@@ -638,6 +666,9 @@ class SubscriptionModer(
         val cells: List<CellSnapshot>,
         val cellBandwidthsKhz: List<Int> = emptyList(),
         val cellsScopedToSubscription: Boolean = false,
+        @StringRes val displayTechnologyRes: Int? = null,
+        @StringRes val imsTransportRes: Int? = null,
+        @StringRes val serviceStateRes: Int? = null,
     )
 
     data class CellSnapshot(
@@ -863,6 +894,7 @@ class SubscriptionModer(
                 ?: intArrayOf(),
             dataRat = dataRat,
             displayTechnology = displayTechnology,
+            displayTechnologyRes = displayTechnologyRes,
             usingCarrierAggregation = usingCarrierAggregation,
             nrState = nrState,
             nrAvailable = dataInfo?.isNrAvailable,
@@ -876,6 +908,7 @@ class SubscriptionModer(
                 3 -> "NR"
                 else -> if (imsRegistered) Localize.tr("Registered (transport hidden)") else Localize.tr("Not registered")
             },
+            imsTransportRes = imsTransportRes,
             serviceState = when (state?.state) {
                 ServiceState.STATE_IN_SERVICE -> Localize.tr("In service")
                 ServiceState.STATE_EMERGENCY_ONLY -> Localize.tr("Emergency only")
@@ -883,6 +916,7 @@ class SubscriptionModer(
                 ServiceState.STATE_POWER_OFF -> Localize.tr("Radio off")
                 else -> "Unknown"
             },
+            serviceStateRes = serviceStateRes,
             operatorName = runCatching { state?.operatorAlphaLong.orEmpty() }.getOrDefault(""),
             operatorNumeric = runCatching { state?.operatorNumeric.orEmpty() }.getOrDefault(""),
             roaming = state?.roaming,
@@ -992,7 +1026,7 @@ class SubscriptionModer(
             editor.apply()
         }
 
-        val failedGates = mutableListOf<String>()
+        val failedGates = mutableListOf<GateLabel>()
         val requiredTypes =
             TelephonyManager.NETWORK_TYPE_BITMASK_LTE or TelephonyManager.NETWORK_TYPE_BITMASK_NR
         ROOT_FORCE_REASONS.forEach { (reason, label) ->
@@ -1007,7 +1041,7 @@ class SubscriptionModer(
         runCatching { setBandSelectionInternal(intArrayOf(), intArrayOf()) }
             .onFailure { failedGates += Localize.tr("Automatic bands") }
         (ROOT_FORCE_PROPERTIES + ("persist.radio.is_vonr_enabled_$simSlotIndex" to "true")).forEach { (name, value) ->
-            if (!PrivilegeManager.setRootSystemProperty(name, value)) failedGates += name
+            if (!PrivilegeManager.setRootSystemProperty(name, value)) failedGates += GateLabel(text = name)
         }
         // resetIms can reload carrier state on recent Android builds, so restart first and publish
         // the force override afterwards.
@@ -1459,7 +1493,10 @@ class SubscriptionModer(
                 )
             }.getOrNull()
             if (endcResult != TelephonyManager.ENABLE_NR_DUAL_CONNECTIVITY_SUCCESS) {
-                failed += "EN-DC control (result ${endcResult ?: "unreadable"})"
+                failed += GateLabel(
+                    res = R.string.root_gate_endc_control_result,
+                    args = listOf(endcResult?.toString() ?: "unreadable"),
+                )
             } else {
                 settlePause(500)
                 if (!runCatching { phone.isNrDualConnectivityEnabled(subscriptionId) }.getOrDefault(false)) {
