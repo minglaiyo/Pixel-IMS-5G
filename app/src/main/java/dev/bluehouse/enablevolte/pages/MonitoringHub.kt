@@ -14,7 +14,6 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -101,8 +100,8 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
             isolationMessage = context.getString(R.string.mobile_only_disabling_wifi)
             val result = withContext(Dispatchers.IO) { MobileRadioIsolation.begin() }
             isolationSession = result.session
-            isolationMessage = result.messageRes?.let { context.getString(it) } ?: result.message
-            if (!result.active) isolationError = result.messageRes?.let { context.getString(it) } ?: result.message
+            isolationMessage = result.message
+            if (!result.active) isolationError = result.message
         }
     }
     OnLifecycleEvent { _, event ->
@@ -186,7 +185,7 @@ fun MonitoringHub(subscriptions: List<SubscriptionInfo>) {
                     FilterChip(
                         selected = section == it,
                         onClick = { section = it },
-                        label = { Text(stringResource(it.labelRes)) },
+                        label = { Text(it.label) },
                     )
                 }
             }
@@ -361,11 +360,9 @@ private fun AttachTracePage(subscriptions: List<SubscriptionInfo>) {
             }
             runCatching {
                 manager.registerTelephonyCallback(context.mainExecutor, callback)
-                registryState = context.getString(R.string.monitortrace_active)
-                registryActive = true
+                registryState = "Active — Android TelephonyRegistry callbacks"
             }.onFailure {
-                registryState = context.getString(R.string.monitortrace_unavailable, it.message ?: it.javaClass.simpleName)
-                registryActive = false
+                registryState = "Unavailable: ${it.message ?: it.javaClass.simpleName}"
             }
             onDispose { runCatching { manager.unregisterTelephonyCallback(callback) } }
         }
@@ -752,7 +749,6 @@ private fun NrCapabilitiesPage(subscriptions: List<SubscriptionInfo>) {
                     Localize.tr("VoNR configured"),
                     if (selectedSubId >= 0) {
                         stateText(
-                            context,
                             runCatching {
                                 SubscriptionModer(context, selectedSubId)
                                     .getBooleanValue(CarrierConfigManager.KEY_VONR_ENABLED_BOOL)

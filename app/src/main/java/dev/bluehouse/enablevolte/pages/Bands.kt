@@ -231,7 +231,7 @@ fun Bands(
                 }
                 loadStage = Localize.tr("Service state")
                 noServiceChange = withContext(Dispatchers.IO) {
-                    if (!moder.hasCellularService()) moder.lastChangeRes?.let { context.getString(it) } else null
+                    if (!moder.hasCellularService()) moder.lastChangeDescription else null
                 }
             } catch (error: Exception) {
                 bandLoadError = bandFailureSummary(loadStage, error)
@@ -309,7 +309,7 @@ fun Bands(
             } else {
                 context.getString(
                     R.string.root_force_partial,
-                    result.failedGates.joinToString { it.resolve(context) }.ifEmpty { context.getString(R.string.status_unknown) },
+                    result.failedGates.joinToString().ifEmpty { context.getString(R.string.status_unknown) },
                 )
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -348,7 +348,7 @@ fun Bands(
                 result.applied -> context.getString(R.string.shizuku_regional_applied)
                 else -> context.getString(
                     R.string.shizuku_regional_partial,
-                    result.failedGates.joinToString { it.resolve(context) }.ifEmpty { context.getString(R.string.status_unknown) },
+                    result.failedGates.joinToString().ifEmpty { context.getString(R.string.status_unknown) },
                 )
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -461,7 +461,7 @@ fun Bands(
                             gate.lteAllowed && gate.nrAllowed -> stringResource(R.string.gate_open)
                             else -> stringResource(R.string.gate_blocked)
                         }
-                        ClickablePropertyView(label = gate.label.resolve(context), value = value)
+                        ClickablePropertyView(label = gate.label, value = value)
                     }
                     ClickablePropertyView(
                         label = stringResource(R.string.carrier_nr_modes),
@@ -532,7 +532,7 @@ fun Bands(
                             }
                             .forEach { gate ->
                                 ClickablePropertyView(
-                                    label = gate.label.resolve(context),
+                                    label = gate.label,
                                     value = if (gate.lteAllowed && gate.nrAllowed) {
                                         stringResource(R.string.gate_open)
                                     } else {
@@ -543,7 +543,7 @@ fun Bands(
                         if (result.limitations.isNotEmpty()) {
                             ClickablePropertyView(
                                 label = stringResource(R.string.modem_limitations),
-                                value = result.limitations.joinToString { it.resolve(context) },
+                                value = result.limitations.joinToString(),
                             )
                         }
                     }

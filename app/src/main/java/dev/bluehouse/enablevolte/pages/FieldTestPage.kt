@@ -149,7 +149,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                 }
                 wifiIsolationSession = isolation.session
                 check(isolation.active) { isolation.message }
-                status = isolation.messageRes?.let { context.getString(it) } ?: isolation.message
+                status = isolation.message
                 if (aggressive) {
                     status = context.getString(R.string.aggressive_opening_gates)
                     withContext(Dispatchers.IO) {
@@ -168,7 +168,7 @@ fun FieldTestPage(subscriptions: List<SubscriptionInfo>) {
                             if (!applied.applied && applied.failedGates.isNotEmpty()) {
                                 error = context.getString(
                                     R.string.aggressive_partial,
-                                    applied.failedGates.joinToString { it.resolve(context) },
+                                    applied.failedGates.joinToString(),
                                 )
                             }
                         }

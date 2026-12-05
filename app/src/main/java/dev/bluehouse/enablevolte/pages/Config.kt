@@ -137,7 +137,7 @@ fun Config(
                     toggled = state.value ?: false,
                     minSdk = control.minSdk,
                     busy = state.isBusy,
-                    error = if (state.hasFailed) (state.messageRes?.let { stringResource(it) } ?: state.message) else null,
+                    error = if (state.hasFailed) state.message else null,
                 ) { requested -> viewModel.toggle(control, requested) }
             }
         }
@@ -210,7 +210,7 @@ fun Config(
                 values = radioLabels,
                 selectedIndex = ui.radioMode.value ?: 0,
                 busy = ui.radioMode.isBusy,
-                error = if (ui.radioMode.hasFailed) (ui.radioMode.messageRes?.let { stringResource(it) } ?: ui.radioMode.message) else null,
+                error = if (ui.radioMode.hasFailed) ui.radioMode.message else null,
             ) { viewModel.setRadioMode(it) }
         },
         { NoteBox(radioWarning, StatusTone.WARNING, Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) },
@@ -242,7 +242,7 @@ fun Config(
                 values = spnLabels,
                 selectedIndex = ui.wfcSpnFormat.value ?: 0,
                 busy = ui.wfcSpnFormat.isBusy,
-                error = if (ui.wfcSpnFormat.hasFailed) (ui.wfcSpnFormat.messageRes?.let { stringResource(it) } ?: ui.wfcSpnFormat.message) else null,
+                error = if (ui.wfcSpnFormat.hasFailed) ui.wfcSpnFormat.message else null,
             ) { viewModel.setWfcSpnFormat(it) }
         },
     )
@@ -402,19 +402,18 @@ private fun RootVoWifiPanel(
                 Text(
                     stringResource(
                         R.string.root_vowifi_status,
-                        if (status.settingEnabled) stringResource(R.string.enabled) else stringResource(R.string.disabled),
-                        stringResource(status.modeLabel),
-                        stringResource(status.registrationLabel),
-                        stringResource(status.transportLabel),
-                        if (status.wifiState == 3) stringResource(R.string.config_wifi_state_on) else stringResource(R.string.config_wifi_state_off),
+                        if (status.settingEnabled) "Enabled" else "Disabled",
+                        status.modeLabel,
+                        status.registrationLabel,
+                        status.transportLabel,
+                        if (status.wifiState == 3) "On" else "Off",
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                val vowifiMessage = status.messageRes?.let { stringResource(it) } ?: status.message
-                if (vowifiMessage.isNotBlank()) {
+                if (status.message.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        vowifiMessage,
+                        status.message,
                         color = if (status.operationSucceeded) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -423,10 +422,9 @@ private fun RootVoWifiPanel(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                val vowifiFailure = status.failureReasonRes?.let { stringResource(it) }.orEmpty()
-                if (vowifiFailure.isNotBlank() && !status.isVoWifiActive) {
+                if (status.failureReason.isNotBlank() && !status.isVoWifiActive) {
                     Spacer(Modifier.height(8.dp))
-                    Text(vowifiFailure, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(status.failureReason, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Spacer(Modifier.height(12.dp))

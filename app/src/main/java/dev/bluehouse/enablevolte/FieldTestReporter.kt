@@ -465,8 +465,8 @@ object FieldTestReporter {
                     "  IMS=${rootVoWifi?.registrationLabel}; transport=${rootVoWifi?.transportLabel}; " +
                         "active-IWLAN=${rootVoWifi?.isVoWifiActive}; Wi-Fi-state=${rootVoWifi?.wifiState}",
                 )
-                rootVoWifi?.failureReasonRes?.let { failureRes ->
-                    appendLine("  recent modem-wide failure=${context.getString(failureRes)}")
+                if (!rootVoWifi?.failureReason.isNullOrBlank()) {
+                    appendLine("  recent modem-wide failure=${rootVoWifi?.failureReason}")
                 }
             }
             appendLine()

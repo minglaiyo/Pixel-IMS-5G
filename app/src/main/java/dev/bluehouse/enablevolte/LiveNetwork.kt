@@ -1,8 +1,6 @@
 package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
-import androidx.annotation.StringRes
-
 /** A current physical carrier, retaining the logical phone/slot it came from. */
 data class LivePhysicalChannel(
     val phoneId: Int, val rat: String, val status: Int, val band: Int?, val pci: Int?,
@@ -58,7 +56,7 @@ fun radioReading(value: Int?, unit: String = ""): String =
     else (value.toString().replace('-', '−') + if (unit.isBlank()) "" else " $unit")
 
 data class LiveCarrier(
-    @StringRes val roleRes: Int, val rat: String, val band: String,
+    val role: String, val rat: String, val band: String,
     val cell: SubscriptionModer.CellSnapshot?, val physical: LivePhysicalChannel?,
 ) {
     val channel: Int? get() = physical?.channel ?: cell?.channel?.takeIf { it >= 0 && it != Int.MAX_VALUE }
@@ -68,13 +66,9 @@ data class LiveCarrier(
 }
 
 data class LiveConnection(
-    @StringRes val titleRes: Int,
-    val titleArg: String? = null,
-    @StringRes val explanationRes: Int,
-    @StringRes val explanationSuffixRes: Int? = null,
-    @StringRes val fiveGStatusRes: Int,
+    val title: String, val explanation: String, val fiveGStatus: String,
     val nrConnected: Boolean, val caActive: Boolean, val carriers: List<LiveCarrier>,
-    val neighbours: List<SubscriptionModer.CellSnapshot>, @StringRes val carrierNoteRes: Int,
+    val neighbours: List<SubscriptionModer.CellSnapshot>, val carrierNote: String,
 ) {
     val caBandwidth: LiveCaBandwidth get() {
         val lte = carriers.filter { it.rat == "LTE" && (it.physical != null || it.cell != null) }
@@ -84,11 +78,11 @@ data class LiveConnection(
     val bandCombination: String get() = carriers.filter { it.rat == "LTE" && it.band != Localize.tr("Not reported") }.joinToString(" + ") { it.band }
     val serving: SubscriptionModer.CellSnapshot? get() = carriers.firstOrNull { it.rat == "NR" && it.cell != null }?.cell
         ?: carriers.firstOrNull { it.rat == "LTE" && it.cell != null }?.cell
-    val anchor: SubscriptionModer.CellSnapshot? get() = carriers.firstOrNull { it.roleRes == R.string.root_role_4g_anchor }?.cell
+    val anchor: SubscriptionModer.CellSnapshot? get() = carriers.firstOrNull { it.role == "4G anchor" }?.cell
 }
 
 /** Identified components in this sample only; ServiceState's retained summary is separate. */
-data class LiveCaBandwidth(val componentWidthsKhz: List<Int?>, @StringRes val sourceRes: Int) {
+data class LiveCaBandwidth(val componentWidthsKhz: List<Int?>, val source: String) {
     val componentCount: Int get() = componentWidthsKhz.size
     val totalKhz: Int? get() = if (componentWidthsKhz.isNotEmpty() && componentWidthsKhz.all { it != null })
         componentWidthsKhz.filterNotNull().sum() else null
@@ -166,13 +160,12 @@ fun resolveLiveConnection(
         dataRat == "LTE" -> Localize.tr("Your mobile connection is using 4G LTE.")
         else -> Localize.tr("Waiting for the phone to report its current radio connection.")
     }
-    // The suffix is concatenated directly after the base explanation: its
-    // English text starts with a space, its Chinese text does not.
-    val explanationSuffixRes = when {
-        nr -> null
-        nrState == 1 -> R.string.root_live_expl_suffix_restricted
-        nrAvailable == true && endcAvailable == false -> R.string.root_live_expl_suffix_advertised_no_endc
-        else -> null
+    val explanation = connectionExplanation + when {
+        nr -> ""
+        nrState == 1 -> " Android reports that 5G is restricted on this connection."
+        nrAvailable == true && endcAvailable == false ->
+            " The network advertises 5G, but Android is not reporting an EN-DC link for 5G alongside LTE. Your current data connection remains 4G."
+        else -> ""
     }
     val note = when {
         usingCa && lteCount < 2 -> Localize.tr("Carrier aggregation is active, but Android is not reporting the extra carrier details.")
@@ -180,13 +173,11 @@ fun resolveLiveConnection(
         result.isNotEmpty() -> Localize.tr("Carrier roles come from this SIM's serving-cell reports. Hidden extra carriers cannot be listed.")
         else -> Localize.tr("Android has not reported a serving cell for this SIM. Nearby cells are shown separately.")
     }
-    return LiveConnection(
-        titleRes, titleArg, explanationRes, explanationSuffixRes, when {
-            nr -> R.string.root_live_5g_connected
-            nrState == 1 -> R.string.root_live_5g_restricted
-            nrAvailable == true && endcAvailable == false -> R.string.root_live_5g_advertised_lte_only
-            nrAvailable == true || endcAvailable == true -> R.string.root_live_5g_available_not_connected
-            else -> R.string.root_live_5g_not_reported
-        }, nr, ca, result, cells.filter { c -> result.none { it.cell === c } }, carrierNoteRes,
-    )
+    return LiveConnection(title, explanation, when {
+        nr -> "5G connected"
+        nrState == 1 -> "5G restricted by the network"
+        nrAvailable == true && endcAvailable == false -> "5G advertised · LTE only"
+        nrAvailable == true || endcAvailable == true -> "5G available · not connected"
+        else -> "5G connection not reported"
+    }, nr, ca, result, cells.filter { c -> result.none { it.cell === c } }, note)
 }

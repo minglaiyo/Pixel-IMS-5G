@@ -1,7 +1,6 @@
 package dev.bluehouse.enablevolte
 import dev.bluehouse.enablevolte.Localize
 
-import androidx.annotation.StringRes
 import org.json.JSONObject
 
 data class RootVoWifiStatus(
@@ -16,12 +15,10 @@ data class RootVoWifiStatus(
     val wifiState: Int,
     val snapshotAvailable: Boolean,
     val operationSucceeded: Boolean,
-    @StringRes val failureReasonRes: Int? = null,
+    val failureReason: String,
     val message: String,
-    @StringRes val messageRes: Int? = null,
 ) {
-    @get:StringRes
-    val modeLabel: Int
+    val modeLabel: String
         get() = when (mode) {
             0 -> Localize.tr("Wi-Fi only")
             1 -> Localize.tr("Cellular preferred")
@@ -29,8 +26,7 @@ data class RootVoWifiStatus(
             else -> "Unknown"
         }
 
-    @get:StringRes
-    val roamingModeLabel: Int
+    val roamingModeLabel: String
         get() = when (roamingMode) {
             0 -> Localize.tr("Wi-Fi only")
             1 -> Localize.tr("Cellular preferred")
@@ -38,8 +34,7 @@ data class RootVoWifiStatus(
             else -> "Unknown"
         }
 
-    @get:StringRes
-    val registrationLabel: Int
+    val registrationLabel: String
         get() = when (registrationState) {
             2 -> "Registered"
             1 -> "Registering"
@@ -47,8 +42,7 @@ data class RootVoWifiStatus(
             else -> "Unknown"
         }
 
-    @get:StringRes
-    val transportLabel: Int
+    val transportLabel: String
         get() = when (transportType) {
             2 -> Localize.tr("IWLAN (VoWiFi)")
             1 -> "Cellular"
@@ -73,17 +67,12 @@ data class RootVoWifiStatus(
                 wifiState = json.optInt("wifiState", 0),
                 snapshotAvailable = json.optBoolean("snapshotAvailable"),
                 operationSucceeded = json.optBoolean("operationSucceeded"),
-                failureReasonRes = json.optInt("failureReasonRes", -1).takeIf { it >= 0 },
+                failureReason = json.optString("failureReason"),
                 message = json.optString("message"),
-                messageRes = json.optInt("messageRes", -1).takeIf { it >= 0 },
             )
         }
 
-        fun unavailable(
-            subscriptionId: Int,
-            message: String,
-            @StringRes messageRes: Int? = null,
-        ) = RootVoWifiStatus(
+        fun unavailable(subscriptionId: Int, message: String) = RootVoWifiStatus(
             available = false,
             subscriptionId = subscriptionId,
             settingEnabled = false,
@@ -95,9 +84,8 @@ data class RootVoWifiStatus(
             wifiState = 0,
             snapshotAvailable = false,
             operationSucceeded = false,
-            failureReasonRes = null,
+            failureReason = "",
             message = message,
-            messageRes = messageRes,
         )
     }
 }

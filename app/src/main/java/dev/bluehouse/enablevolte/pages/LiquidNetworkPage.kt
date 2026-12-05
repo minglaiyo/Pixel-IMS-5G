@@ -2,7 +2,6 @@ package dev.bluehouse.enablevolte.pages
 import dev.bluehouse.enablevolte.Localize
 
 import android.app.Application
-import android.content.Context
 import android.telephony.SubscriptionInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -37,7 +36,6 @@ import dev.bluehouse.enablevolte.components.IconDot
 import dev.bluehouse.enablevolte.components.GlassIconButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -421,7 +419,7 @@ private fun allMeasurementsSheet(ui: NetworkState, name: String) = ReadingSheet(
         Reading("Physical ${p.rat} ${p.band?.toString() ?: "band hidden"}", "Channel ${radioReading(p.channel)} · PCI ${radioReading(p.pci)}",
             Localize.tr("Current physical-channel report for this SIM slot. Registration state determines whether 5G is counted as connected; conflicting observations are retained for diagnosis."))
     }, ui.radio?.serviceStateSummary)
-private fun connectionSheet(context: Context, ui: NetworkState): ReadingSheet {
+private fun connectionSheet(ui: NetworkState): ReadingSheet {
     val r = ui.radio
     return ReadingSheet(Localize.tr("Understand your connection"), "4G+ combines radio carriers. NSA 5G adds a 5G link alongside a 4G anchor; SA connects directly to 5G. Availability alone does not establish an active 5G link.", listOf(
         Reading("Connection", ui.connection?.title ?: Localize.tr("Not reported"), ui.connection?.explanation.orEmpty()),
@@ -457,7 +455,7 @@ private fun carrierSheet(c: LiveCarrier): ReadingSheet = ReadingSheet(c.role,
             add(Reading(Localize.tr("Downlink frequency"), p.downlinkFrequencyKhz?.let { "${formatNumber(it / 1000.0)} MHz" } ?: Localize.tr("Not reported"), Localize.tr("The receiving frequency exposed by the physical-channel report.")))
             add(Reading(Localize.tr("Uplink frequency"), p.uplinkFrequencyKhz?.let { "${formatNumber(it / 1000.0)} MHz" } ?: Localize.tr("Not reported"), Localize.tr("The sending frequency exposed by the physical-channel report.")))
         }
-        c.cell?.let { addAll(cellReadings(context, it)) }
+        c.cell?.let { addAll(cellReadings(it)) }
     }, sourceKey = c.key)
 private fun signalSheet(c: SubscriptionModer.CellSnapshot?) = ReadingSheet(Localize.tr("Understand your signal"), Localize.tr("Strength measures useful radio signal. Clarity measures how well it stands out from interference. A strong signal can still be noisy."), c?.let(::cellReadings) ?: listOf(Reading("Signal", Localize.tr("Not reported"), Localize.tr("The modem has not exposed measurements for this serving carrier."))))
 private fun cellReadings(c: SubscriptionModer.CellSnapshot): List<Reading> = buildList {
