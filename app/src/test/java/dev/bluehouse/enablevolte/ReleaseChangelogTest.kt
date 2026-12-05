@@ -11,7 +11,7 @@ class ReleaseChangelogTest {
         val changelog = ReleaseChangelogCatalog.forVersion("v2.2.9")
 
         assertEquals("2.2.9", changelog?.version)
-        assertTrue(changelog.orEmptyItems().any { it.title.contains("radio log summary") })
+        assertTrue(changelog.orEmptyItems().any { it.title.contains("射频日志摘要") })
         assertTrue(changelog.orEmptyItems().any { it.tone == ChangelogTone.IMPORTANT && it.title.contains("Pixel 10 Pro XL") })
     }
 
@@ -20,7 +20,7 @@ class ReleaseChangelogTest {
         val changelog = ReleaseChangelogCatalog.forVersion("v2.2.8")
 
         assertEquals("2.2.8", changelog?.version)
-        assertTrue(changelog.orEmptyItems().any { it.title.contains("Radio log capture") })
+        assertTrue(changelog.orEmptyItems().any { it.title.contains("射频日志抓取") })
         assertTrue(changelog.orEmptyItems().any { it.tone == ChangelogTone.IMPORTANT && it.title.contains("Pixel 10 Pro XL") })
     }
 
@@ -40,8 +40,8 @@ class ReleaseChangelogTest {
         assertEquals("2.2.6", changelog?.version)
         assertTrue(changelog.orEmptyItems().any { it.title.contains("KernelSU") })
         assertTrue(changelog.orEmptyItems().any { it.title.contains("Magisk") })
-        assertTrue(changelog.orEmptyItems().any { it.title.contains("callback") })
-        assertTrue(changelog.orEmptyItems().any { it.title.contains("evidence") })
+        assertTrue(changelog.orEmptyItems().any { it.title.contains("回调") })
+        assertTrue(changelog.orEmptyItems().any { it.title.contains("证据") })
     }
 
     @Test
@@ -58,7 +58,7 @@ class ReleaseChangelogTest {
 
         assertNotNull(changelog)
         assertEquals("1.0.6", changelog?.version)
-        assertTrue(changelog.orEmptyItems().any { it.title == "Small bug fixes" })
+        assertTrue(changelog.orEmptyItems().any { it.title == "小错误修复" })
     }
 
     @Test

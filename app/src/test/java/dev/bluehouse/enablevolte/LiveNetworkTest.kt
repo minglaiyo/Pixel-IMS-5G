@@ -60,7 +60,7 @@ class LiveNetworkTest {
         val view = resolveLiveConnection(cells, "41302", "LTE", 2, true, true, true)
         assertEquals("B3 + B1 + B1", view.bandCombination)
         assertEquals("4G+ connected", view.title)
-        assertEquals(2, view.carriers.count { it.role == "Extra 4G carrier" })
+        assertEquals(2, view.carriers.count { it.role == "额外的 4G 载波" })
     }
 
     @Test fun nsaConnectedStateKeepsAnchorEvenWhenNrCellHidden() {
@@ -81,7 +81,7 @@ class LiveNetworkTest {
         val view = resolveLiveConnection(listOf(cell()), "41302", "LTE", 2, true, true, true)
         assertEquals("4G+ reported", view.title)
         assertEquals("B3", view.bandCombination)
-        assertTrue(view.carrierNote.contains("not reporting"))
+        assertTrue(view.carrierNote.contains("未报告"))
     }
 
     @Test fun emptyRegisteredSetDoesNotPromoteNeighbourToServing() {
@@ -90,8 +90,8 @@ class LiveNetworkTest {
     }
 
     @Test fun unavailableSentinelsNeverRenderAsMeasurements() {
-        assertEquals("Not reported", radioReading(Int.MAX_VALUE, "dBm"))
-        assertEquals("Not reported", radioReading(null, "MHz"))
+        assertEquals("未报告", radioReading(Int.MAX_VALUE, "dBm"))
+        assertEquals("未报告", radioReading(null, "MHz"))
         assertEquals("−109 dBm", radioReading(-109, "dBm"))
     }
 

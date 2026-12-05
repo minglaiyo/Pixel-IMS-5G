@@ -28,8 +28,8 @@ class RootVoWifiStatusTest {
         )
 
         assertTrue(status.isVoWifiActive)
-        assertEquals("Wi-Fi preferred", status.modeLabel)
-        assertEquals("IWLAN (VoWiFi)", status.transportLabel)
+        assertEquals("优先 Wi-Fi", status.modeLabel)
+        assertEquals("IWLAN（VoWiFi）", status.transportLabel)
     }
 
     @Test

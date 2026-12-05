@@ -9,16 +9,16 @@ class FieldTestReportTest {
     @Test
     fun failedRegistrationDoesNotClaimSuccess() {
         val summary = FieldTestReporter.callbackTimelineSummary(false, emptyList())
-        assertTrue(summary.contains("registration failed", ignoreCase = true))
-        assertFalse(summary.contains("Registration succeeded"))
-        assertTrue(summary.contains("polling"))
+        assertTrue(summary.contains("注册失败"))
+        assertFalse(summary.contains("注册成功"))
+        assertTrue(summary.contains("定时轮询"))
     }
 
     @Test
     fun successfulRegistrationWithoutEventsIsDistinguishedFromFailure() {
         val summary = FieldTestReporter.callbackTimelineSummary(true, emptyList())
-        assertTrue(summary.contains("Registration succeeded"))
-        assertFalse(summary.contains("registration failed", ignoreCase = true))
+        assertTrue(summary.contains("注册成功"))
+        assertFalse(summary.contains("注册失败"))
     }
 
     @Test
@@ -30,22 +30,22 @@ class FieldTestReportTest {
     fun airtelReportPhysicalMismatchDoesNotInventCellInfoConflict() {
         val warnings = FieldTestReporter.evidenceWarnings(false, false, true)
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("device-global"))
-        assertFalse(warnings.single().contains("conflicting or cross-SIM CellInfo"))
+        assertTrue(warnings.single().contains("设备全局"))
+        assertFalse(warnings.single().contains("冲突或跨 SIM"))
     }
 
     @Test
     fun dialogReportCellDisagreementsRetainTheirWarning() {
         val warnings = FieldTestReporter.evidenceWarnings(false, true, false)
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("conflicting or cross-SIM CellInfo"))
+        assertTrue(warnings.single().contains("冲突或跨 SIM"))
     }
 
     @Test
     fun absentCellsAreIncompleteEvidenceRatherThanProvenConflicts() {
         val warnings = FieldTestReporter.evidenceWarnings(true, false, false)
-        assertTrue(warnings.single().contains("did not expose"))
-        assertFalse(warnings.single().contains("conflicting"))
+        assertTrue(warnings.single().contains("未暴露"))
+        assertFalse(warnings.single().contains("冲突"))
     }
 
     @Test
