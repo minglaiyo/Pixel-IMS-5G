@@ -55,6 +55,6 @@ The published 2.2.6 APK was downloaded and checked after publication:
 | Target Android API | `36` |
 | Size | `3,835,036` bytes |
 | SHA-256 | `988c9f996b8ca857a571218fa7aefe0395a51f6cae5608dedcde757b39d337aa` |
-| Signing certificate SHA-256 | `784be02ecb5b5144008282db33e61ba285dbfcd508ff834e0905f7941b3872c9` |
+| Signing certificate SHA-256 | `8bc8d87b3bc697f62a28addc207dbe9825ffc949a2d1d5bf6df76c2c9d9f2de9` |
 
 The optimized release build, debug build and all 53 unit tests passed. Preserving the working 2.2.5 implementation and passing tests do not replace a fresh runtime check on each device, root manager and firmware combination.

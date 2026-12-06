@@ -24,7 +24,7 @@ The 2.2.5 test build and public 2.2.1 release developed separately from commit `
 
 ## Update identities
 
-- Public release certificate SHA-256: `784be02ecb5b5144008282db33e61ba285dbfcd508ff834e0905f7941b3872c9`, enforced by the existing GitHub release workflow.
+- Public release certificate SHA-256: `8bc8d87b3bc697f62a28addc207dbe9825ffc949a2d1d5bf6df76c2c9d9f2de9`, enforced by the existing GitHub release workflow.
 - Installed local 2.2.5 certificate SHA-256: `df4248821e082f0fd8190bf98ce492d3fd55c9fb1574d10a94457fe4cc08fc98`, matched to the local build key.
 
 No device configuration change or fresh on-device Magisk/KernelSU acceptance test is implied by source reconciliation. Build/test results and APK signatures must be verified for the final artifacts.
